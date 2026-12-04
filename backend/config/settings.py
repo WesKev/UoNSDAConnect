@@ -29,6 +29,8 @@ INSTALLED_APPS = [
 
     # Third-party applications
     'rest_framework',
+    'apps.accounts',
+    'apps.church',
 ]
 
 MIDDLEWARE = [
@@ -112,3 +114,11 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# Custom user model
+AUTH_USER_MODEL = 'accounts.User'
+
+# Authentication backends
+AUTHENTICATION_BACKENDS = [
+    'apps.accounts.backends.EmailOrPhoneBackend',
+]
