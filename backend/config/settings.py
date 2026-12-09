@@ -1,124 +1,255 @@
 
-"""
-Django settings for config project.
-"""
-
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# ============================================================
+# CORE CONFIGURATION
+# ============================================================
 
-# Security settings
-# Development configuration only.
-SECRET_KEY = 'django-insecure-fc4_@uh3okl1*88=jr*ygss2&9od2p)azj*hjw3pz+fz7jhhi)'
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY",
+    "django-insecure-fc4_@uh3okl1*88=jr*ygss2&9od2p)azj*hjw3pz+fz7jhhi)",
+)
 
-DEBUG = True
+DEBUG = os.environ.get(
+    "DJANGO_DEBUG",
+    "True",
+).lower() == "true"
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        "DJANGO_ALLOWED_HOSTS",
+        "",
+    ).split(",")
+    if host.strip()
+]
 
-
-# Application definition
+# ============================================================
+# APPLICATIONS
+# ============================================================
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
 
-    # Third-party applications
-    'rest_framework',
-    'apps.accounts',
-    'apps.church',
+    "rest_framework",
+    "rest_framework.authtoken",
+
+    "apps.accounts",
+    "apps.church",
+    "apps.notifications",
+    "apps.finance",
 ]
+
+# ============================================================
+# MIDDLEWARE
+# ============================================================
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'config.urls'
+# ============================================================
+# URLS AND TEMPLATES
+# ============================================================
+
+ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'config.wsgi.application'
+WSGI_APPLICATION = "config.wsgi.application"
 
-
-# Database configuration: SQLite
+# ============================================================
+# DATABASE
+# ============================================================
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
     }
 }
 
-
-# Password validation
+# ============================================================
+# PASSWORD VALIDATION
+# ============================================================
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "UserAttributeSimilarityValidator"
+        ),
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "MinimumLengthValidator"
+        ),
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "CommonPasswordValidator"
+        ),
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": (
+            "django.contrib.auth.password_validation."
+            "NumericPasswordValidator"
+        ),
     },
 ]
 
+# ============================================================
+# INTERNATIONALISATION
+# ============================================================
 
-# Internationalization
+LANGUAGE_CODE = "en-us"
 
-LANGUAGE_CODE = 'en-us'
-
-TIME_ZONE = 'Africa/Nairobi'
+TIME_ZONE = "Africa/Nairobi"
 
 USE_I18N = True
-
 USE_TZ = True
 
+# ============================================================
+# STATIC AND MEDIA FILES
+# ============================================================
 
-# Static files
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
-STATIC_URL = 'static/'
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
+# ============================================================
+# DEFAULTS
+# ============================================================
 
-# Email configuration
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
+# ============================================================
+# CUSTOM USER MODEL AND AUTHENTICATION
+# ============================================================
+
+AUTH_USER_MODEL = "accounts.User"
+
+AUTHENTICATION_BACKENDS = [
+    "apps.accounts.backends.EmailOrPhoneBackend",
+]
+
+# ============================================================
+# DJANGO REST FRAMEWORK
+# ============================================================
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.TokenAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    "DEFAULT_PARSER_CLASSES": [
+        "rest_framework.parsers.JSONParser",
+        "rest_framework.parsers.FormParser",
+        "rest_framework.parsers.MultiPartParser",
+    ],
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.BrowsableAPIRenderer",
+    ],
+    "DEFAULT_PAGINATION_CLASS": (
+        "rest_framework.pagination.PageNumberPagination"
+    ),
+    "PAGE_SIZE": 20,
 }
 
-# Custom user model
-AUTH_USER_MODEL = 'accounts.User'
+# ============================================================
+# EMAIL
+# ============================================================
 
-# Authentication backends
-AUTHENTICATION_BACKENDS = [
-    'apps.accounts.backends.EmailOrPhoneBackend',
-]
+EMAIL_BACKEND = (
+    "django.core.mail.backends.console.EmailBackend"
+)
+
+DEFAULT_FROM_EMAIL = (
+    "UoNSDA Connect <noreply@uonsdaconnect.org>"
+)
+
+# ============================================================
+# M-PESA DARAJA CONFIGURATION
+# ============================================================
+
+MPESA_ENVIRONMENT = os.environ.get(
+    "MPESA_ENVIRONMENT",
+    "sandbox",
+)
+
+MPESA_CONSUMER_KEY = os.environ.get(
+    "MPESA_CONSUMER_KEY",
+    "",
+)
+
+MPESA_CONSUMER_SECRET = os.environ.get(
+    "MPESA_CONSUMER_SECRET",
+    "",
+)
+
+MPESA_SHORTCODE = os.environ.get(
+    "MPESA_SHORTCODE",
+    "",
+)
+
+MPESA_PASSKEY = os.environ.get(
+    "MPESA_PASSKEY",
+    "",
+)
+
+MPESA_CALLBACK_URL = os.environ.get(
+    "MPESA_CALLBACK_URL",
+    "",
+)
+
+MPESA_CALLBACK_TOKEN = os.environ.get(
+    "MPESA_CALLBACK_TOKEN",
+    "",
+)
+
+MPESA_TRANSACTION_TYPE = os.environ.get(
+    "MPESA_TRANSACTION_TYPE",
+    "CustomerPayBillOnline",
+)
+
+MPESA_TIMEOUT = int(
+    os.environ.get(
+        "MPESA_TIMEOUT",
+        "30",
+    )
+)
