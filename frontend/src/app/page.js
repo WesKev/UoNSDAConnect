@@ -477,7 +477,7 @@ export default function Home() {
 
           <div className="uc-footer-bottom">
             <p>
-              © {new Date().getFullYear()} UoNSDA Connect.
+              © 2027 UoNSDA Connect.
               All rights reserved.
             </p>
 
