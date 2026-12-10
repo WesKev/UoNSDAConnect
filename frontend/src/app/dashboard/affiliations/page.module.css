@@ -1,0 +1,522 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-bottom: 32px;
+}
+
+.heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+}
+
+.eyebrow {
+    display: block;
+    margin-bottom: 7px;
+    color: #007681;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+}
+
+.heading h1 {
+    margin: 0;
+    color: #003b5c;
+    font-size: clamp(1.65rem, 3vw, 2.1rem);
+    font-weight: 750;
+}
+
+.heading p,
+.sectionHeading p {
+    margin: 7px 0 0;
+    color: #64748b;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.primaryButton,
+.secondaryButton {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 42px;
+    padding: 10px 17px;
+    border-radius: 7px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.primaryButton {
+    border: 1px solid #d86018;
+    background: #d86018;
+    color: #fff;
+}
+
+.primaryButton:hover:not(:disabled) {
+    background: #bd4d10;
+    border-color: #bd4d10;
+}
+
+.secondaryButton {
+    border: 1px solid #d8e0e7;
+    background: #fff;
+    color: #003b5c;
+}
+
+.secondaryButton:hover:not(:disabled) {
+    background: #f1f6f8;
+    border-color: #007681;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.summaryGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.summaryCard,
+.contentCard,
+.formCard {
+    border: 1px solid #e5eaf0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 35, 55, 0.035);
+}
+
+.summaryCard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+}
+
+.summaryCard > span {
+    color: #64748b;
+    font-size: 0.69rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+}
+
+.summaryCard strong {
+    color: #003b5c;
+    font-size: 1.9rem;
+    line-height: 1.2;
+}
+
+.summaryCard small {
+    color: #81909e;
+    font-size: 0.76rem;
+}
+
+.contentCard,
+.formCard {
+    padding: 24px;
+}
+
+.sectionHeading {
+    margin-bottom: 22px;
+}
+
+.sectionHeading h2 {
+    margin: 0;
+    color: #003b5c;
+    font-size: 1.2rem;
+    font-weight: 750;
+}
+
+.formGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 19px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.field label {
+    color: #334155;
+    font-size: 0.83rem;
+    font-weight: 700;
+}
+
+.field input,
+.field select,
+.field textarea {
+    width: 100%;
+    min-height: 43px;
+    padding: 10px 12px;
+    border: 1px solid #d8e0e7;
+    border-radius: 7px;
+    outline: none;
+    background: #fff;
+    color: #243746;
+    font: inherit;
+    font-size: 0.87rem;
+}
+
+.field textarea {
+    resize: vertical;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+    border-color: #007681;
+    box-shadow: 0 0 0 3px rgba(0, 118, 129, 0.09);
+}
+
+.field input:disabled,
+.field select:disabled,
+.field textarea:disabled {
+    background: #f5f7f8;
+    cursor: not-allowed;
+}
+
+.field small {
+    color: #81909e;
+    font-size: 0.74rem;
+    line-height: 1.5;
+}
+
+.fullWidth {
+    grid-column: 1 / -1;
+}
+
+.formActions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #edf0f3;
+}
+
+.recordList,
+.applicationList {
+    display: flex;
+    flex-direction: column;
+}
+
+.affiliationRecord {
+    display: flex;
+    gap: 15px;
+    padding: 18px 0;
+    border-bottom: 1px solid #edf0f3;
+}
+
+.affiliationRecord:last-child,
+.applicationRecord:last-child {
+    border-bottom: 0;
+}
+
+.recordIcon {
+    display: grid;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 10px;
+    background: #eaf3f5;
+    color: #007681;
+    font-size: 1.1rem;
+}
+
+.recordBody {
+    flex: 1;
+    min-width: 0;
+}
+
+.recordTitle,
+.applicationTop {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.recordTitle h3,
+.applicationTop h3 {
+    margin: 0;
+    color: #003b5c;
+    font-size: 0.97rem;
+    font-weight: 750;
+}
+
+.recordBody > p {
+    margin: 6px 0;
+    color: #64748b;
+    font-size: 0.84rem;
+}
+
+.recordMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 10px;
+    color: #81909e;
+    font-size: 0.76rem;
+}
+
+.status {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 0.69rem;
+    font-weight: 750;
+}
+
+.statusApproved {
+    background: #e6f5ed;
+    color: #24734a;
+}
+
+.statusSubmitted {
+    background: #e9f2fb;
+    color: #28669b;
+}
+
+.statusReview {
+    background: #fff3df;
+    color: #9a6417;
+}
+
+.statusDeclined {
+    background: #fceaea;
+    color: #a63d3d;
+}
+
+.statusWithdrawn {
+    background: #edf0f3;
+    color: #64748b;
+}
+
+.statusDraft,
+.statusDefault {
+    background: #f0eafa;
+    color: #69469a;
+}
+
+.applicationRecord {
+    padding: 19px 0;
+    border-bottom: 1px solid #edf0f3;
+}
+
+.applicationDate {
+    display: block;
+    margin-top: 6px;
+    color: #81909e;
+    font-size: 0.76rem;
+}
+
+.applicationDetails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px 20px;
+    margin-top: 15px;
+}
+
+.applicationDetails span {
+    color: #64748b;
+    font-size: 0.78rem;
+}
+
+.decisionNote {
+    margin-top: 15px;
+    padding: 13px 15px;
+    border-left: 3px solid #007681;
+    border-radius: 0 7px 7px 0;
+    background: #f2f7f8;
+}
+
+.decisionNote strong {
+    color: #003b5c;
+    font-size: 0.78rem;
+}
+
+.decisionNote p,
+.additionalInfo {
+    margin: 6px 0 0;
+    color: #64748b;
+    font-size: 0.81rem;
+    line-height: 1.6;
+}
+
+.additionalInfo {
+    margin-top: 12px;
+}
+
+.recordNote {
+    margin-top: 10px !important;
+    color: #64748b !important;
+    font-size: 0.79rem !important;
+    line-height: 1.6;
+}
+
+.emptyState {
+    padding: 35px 15px;
+    text-align: center;
+}
+
+.emptyIcon {
+    display: inline-grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border-radius: 50%;
+    background: #eaf3f5;
+    color: #007681;
+    font-size: 1.4rem;
+}
+
+.emptyState h3 {
+    margin: 14px 0 6px;
+    color: #003b5c;
+    font-size: 0.98rem;
+}
+
+.emptyState p {
+    max-width: 430px;
+    margin: 0 auto;
+    color: #81909e;
+    font-size: 0.83rem;
+    line-height: 1.6;
+}
+
+.error,
+.success {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.error {
+    background: #fceaea;
+    color: #a63d3d;
+}
+
+.error button {
+    flex-shrink: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.success {
+    background: #e6f5ed;
+    color: #24734a;
+}
+
+.loading {
+    display: flex;
+    min-height: 300px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    color: #64748b;
+    font-size: 0.87rem;
+}
+
+.spinner {
+    width: 30px;
+    height: 30px;
+    border: 3px solid #dce7eb;
+    border-top-color: #007681;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+.refreshArea {
+    display: flex;
+    justify-content: flex-end;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 760px) {
+    .heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .summaryGrid {
+        grid-template-columns: 1fr;
+        gap: 11px;
+    }
+
+    .summaryCard {
+        padding: 16px;
+    }
+
+    .summaryCard strong {
+        font-size: 1.55rem;
+    }
+
+    .formGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .fullWidth {
+        grid-column: auto;
+    }
+
+    .contentCard,
+    .formCard {
+        padding: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .applicationTop,
+    .recordTitle {
+        align-items: flex-start;
+    }
+
+    .applicationTop {
+        flex-direction: column;
+    }
+
+    .recordMeta {
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .formActions {
+        flex-direction: column-reverse;
+    }
+
+    .formActions button,
+    .heading > button {
+        width: 100%;
+    }
+}

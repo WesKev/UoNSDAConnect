@@ -52,7 +52,7 @@ class MemberProfile(models.Model):
         max_length=10,
         choices=GenderCategory.choices,
     )
-    profile_photo = models.FileField(
+    profile_photo = models.ImageField(
         upload_to="profile_photos/",
         blank=True,
         null=True,

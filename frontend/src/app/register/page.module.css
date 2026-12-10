@@ -1,0 +1,637 @@
+
+.page {
+    min-height: 100vh;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 18px 24px;
+    background: var(--uc-background, #f5f7f9);
+}
+
+.backgroundShape {
+    position: absolute;
+    width: 620px;
+    height: 620px;
+    top: -360px;
+    right: -180px;
+    border-radius: 50%;
+    background: rgba(0, 118, 129, 0.08);
+    pointer-events: none;
+}
+
+.card,
+.successCard {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 680px;
+    padding: 38px 44px;
+    border: 1px solid var(--uc-border, #e4e9ed);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 18px 55px rgba(0, 35, 55, 0.09);
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--uc-nad, #003B5C);
+    text-decoration: none;
+    font-weight: 800;
+}
+
+.brandMark {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--uc-nad, #003B5C);
+    color: white;
+    font-size: 21px;
+}
+
+.brandName {
+    font-size: 17px;
+    letter-spacing: -0.5px;
+}
+
+.brandName strong {
+    color: var(--uc-nile, #007681);
+}
+
+.heading {
+    margin: 32px 0 25px;
+}
+
+.eyebrow {
+    color: var(--uc-spark, #D86018);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.7px;
+}
+
+.heading h1,
+.successCard h1 {
+    margin: 8px 0;
+    color: var(--uc-nad, #003B5C);
+    font-size: clamp(27px, 5vw, 34px);
+    line-height: 1.2;
+    letter-spacing: -1.2px;
+}
+
+.heading p {
+    margin: 10px 0 0;
+    color: var(--uc-muted, #667781);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.progress {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 0 0 30px;
+}
+
+.progressStep {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-bottom: 11px;
+    border-bottom: 3px solid #e8edf0;
+    color: #89959d;
+}
+
+.progressStep span {
+    width: 27px;
+    height: 27px;
+    flex: 0 0 27px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #edf0f2;
+    color: #667781;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.progressStep small {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.progressActive {
+    border-color: var(--uc-nile, #007681);
+    color: var(--uc-nad, #003B5C);
+}
+
+.progressActive span {
+    background: var(--uc-nad, #003B5C);
+    color: white;
+}
+
+.pathwaySection,
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+}
+
+.sectionIntro {
+    margin-bottom: 2px;
+}
+
+.sectionIntro h2 {
+    margin: 0 0 5px;
+    color: var(--uc-nad, #003B5C);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.sectionIntro p {
+    margin: 0;
+    color: var(--uc-muted, #667781);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.pathwayList {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pathwayCard {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 17px 18px;
+    border: 1px solid var(--uc-border, #e4e9ed);
+    border-radius: 11px;
+    background: #fff;
+    color: var(--uc-nad, #003B5C);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.pathwayCard:hover {
+    border-color: var(--uc-nile, #007681);
+    background: rgba(0, 118, 129, 0.035);
+    transform: translateY(-1px);
+}
+
+.pathwayText {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.pathwayText strong {
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.pathwayText small {
+    color: var(--uc-muted, #667781);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.pathwayArrow {
+    color: var(--uc-spark, #D86018);
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.selectedPathway {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 13px 15px;
+    border: 1px solid rgba(0, 118, 129, 0.18);
+    border-radius: 10px;
+    background: rgba(0, 118, 129, 0.045);
+}
+
+.selectedPathway > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.selectedPathway small {
+    color: var(--uc-muted, #667781);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.selectedPathway strong {
+    color: var(--uc-nad, #003B5C);
+    font-size: 14px;
+}
+
+.selectedPathway button {
+    padding: 6px 10px;
+    border: 1px solid rgba(0, 118, 129, 0.3);
+    border-radius: 7px;
+    background: white;
+    color: var(--uc-nile, #007681);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.selectedPathway button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.accountReady {
+    color: var(--uc-vine, #4A7729);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.formSection {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.sectionHeading {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--uc-border, #e4e9ed);
+}
+
+.sectionHeading > span {
+    width: 31px;
+    height: 31px;
+    flex: 0 0 31px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: rgba(0, 118, 129, 0.09);
+    color: var(--uc-nile, #007681);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.sectionHeading h2 {
+    margin: 1px 0 4px;
+    color: var(--uc-nad, #003B5C);
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.sectionHeading p {
+    margin: 0;
+    color: var(--uc-muted, #667781);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.twoColumns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.field {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.field label {
+    color: var(--uc-nad, #003B5C);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.field input,
+.field select,
+.field textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 11px 13px;
+    border: 1px solid var(--uc-border, #dce3e8);
+    border-radius: 9px;
+    outline: none;
+    background: #fff;
+    color: var(--uc-text, #243746);
+    font: inherit;
+    font-size: 13px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.field textarea {
+    resize: vertical;
+    min-height: 88px;
+}
+
+.field input[type="file"] {
+    padding: 9px;
+    font-size: 12px;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+    border-color: var(--uc-nile, #007681);
+    box-shadow: 0 0 0 3px rgba(0, 118, 129, 0.1);
+}
+
+.field input:disabled,
+.field select:disabled,
+.field textarea:disabled {
+    background: #f3f5f6;
+    cursor: not-allowed;
+}
+
+.hint {
+    color: var(--uc-muted, #74828b);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.passwordWrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.passwordWrapper input {
+    padding-right: 65px;
+}
+
+.visibilityButton {
+    position: absolute;
+    right: 11px;
+    border: 0;
+    background: transparent;
+    color: var(--uc-nile, #007681);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.infoNotice,
+.pendingNotice {
+    padding: 15px 16px;
+    border: 1px solid rgba(0, 118, 129, 0.18);
+    border-radius: 10px;
+    background: rgba(0, 118, 129, 0.055);
+    color: var(--uc-nad, #003B5C);
+}
+
+.infoNotice strong,
+.pendingNotice strong {
+    font-size: 13px;
+}
+
+.infoNotice p,
+.pendingNotice p {
+    margin: 6px 0 0;
+    color: var(--uc-muted, #667781);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.loadingText {
+    color: var(--uc-muted, #667781);
+    font-size: 12px;
+}
+
+.message {
+    padding: 13px 15px;
+    border: 1px solid #f0c9c2;
+    border-radius: 9px;
+    background: #fff5f3;
+    color: #a4382c;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.submitButton,
+.primaryButton {
+    min-height: 49px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--uc-spark, #D86018);
+    color: white;
+    font-size: 14px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.2s, opacity 0.2s;
+}
+
+.submitButton:hover,
+.primaryButton:hover {
+    transform: translateY(-1px);
+}
+
+.submitButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.submitButton span,
+.primaryButton span {
+    font-size: 19px;
+}
+
+.terms {
+    margin: -5px 0 0;
+    color: var(--uc-muted, #74828b);
+    font-size: 11px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.footer {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--uc-border, #e4e9ed);
+    color: var(--uc-muted, #667781);
+    font-size: 12px;
+}
+
+.footer a,
+.backLink {
+    color: var(--uc-nile, #007681);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.backLink {
+    display: block;
+    margin-top: 19px;
+    text-align: center;
+    font-size: 12px;
+}
+
+.copyright {
+    position: relative;
+    z-index: 1;
+    margin: 22px 0 0;
+    color: var(--uc-muted, #82909a);
+    font-size: 11px;
+}
+
+.successCard {
+    max-width: 520px;
+    text-align: center;
+}
+
+.successIcon {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    background: rgba(74, 119, 41, 0.12);
+    color: var(--uc-vine, #4A7729);
+    font-size: 30px;
+    font-weight: 800;
+}
+
+.successLead {
+    margin: 12px 0 24px;
+    color: var(--uc-muted, #667781);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.pendingNotice {
+    text-align: left;
+}
+
+.applicationReference {
+    margin: 15px 0;
+    color: var(--uc-muted, #667781);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.statusSteps {
+    display: flex;
+    flex-direction: column;
+    gap: 17px;
+    margin: 25px 0;
+    text-align: left;
+}
+
+.statusStep {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.statusDone,
+.statusPending {
+    width: 27px;
+    height: 27px;
+    flex: 0 0 27px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(74, 119, 41, 0.12);
+    color: var(--uc-vine, #4A7729);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.statusPending {
+    background: rgba(216, 96, 24, 0.1);
+    color: var(--uc-spark, #D86018);
+}
+
+.statusStep strong {
+    color: var(--uc-nad, #003B5C);
+    font-size: 12px;
+}
+
+.statusStep p {
+    margin: 4px 0 0;
+    color: var(--uc-muted, #667781);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.successSmall {
+    margin: 20px 0;
+    color: var(--uc-muted, #667781);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.primaryButton {
+    width: 100%;
+}
+
+@media (max-width: 600px) {
+    .page {
+        padding: 20px 12px;
+        justify-content: flex-start;
+    }
+
+    .card,
+    .successCard {
+        padding: 26px 20px;
+        border-radius: 14px;
+    }
+
+    .heading {
+        margin: 25px 0;
+    }
+
+    .twoColumns {
+        grid-template-columns: 1fr;
+    }
+
+    .progress {
+        gap: 7px;
+    }
+
+    .progressStep {
+        gap: 6px;
+    }
+
+    .progressStep small {
+        font-size: 10px;
+    }
+
+    .form {
+        gap: 22px;
+    }
+
+    .pathwayCard {
+        padding: 15px;
+    }
+}

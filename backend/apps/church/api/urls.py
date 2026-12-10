@@ -1,7 +1,14 @@
-
 from django.urls import path
 
 from .views import (
+    YearGroupListCreateView,
+    YearGroupDetailView,
+    YearGroupAppointmentListCreateView,
+    YearGroupAppointmentDetailView,
+    EndYearGroupAppointmentView,
+    YearGroupManagementGrantListCreateView,
+    YearGroupManagementGrantDetailView,
+    EndYearGroupManagementGrantView,
     DepartmentListCreateView,
     DepartmentDetailView,
     DepartmentUnitListCreateView,
@@ -13,6 +20,53 @@ from .views import (
 
 
 urlpatterns = [
+    # Year Groups
+    path(
+        "year-groups/",
+        YearGroupListCreateView.as_view(),
+        name="year-group-list",
+    ),
+    path(
+        "year-groups/<int:pk>/",
+        YearGroupDetailView.as_view(),
+        name="year-group-detail",
+    ),
+
+    # Year Group leadership
+    path(
+        "year-group-appointments/",
+        YearGroupAppointmentListCreateView.as_view(),
+        name="year-group-appointment-list",
+    ),
+    path(
+        "year-group-appointments/<int:pk>/",
+        YearGroupAppointmentDetailView.as_view(),
+        name="year-group-appointment-detail",
+    ),
+    path(
+        "year-group-appointments/<int:appointment_id>/end/",
+        EndYearGroupAppointmentView.as_view(),
+        name="end-year-group-appointment",
+    ),
+
+    # Year Group management delegation
+    path(
+        "year-group-management-grants/",
+        YearGroupManagementGrantListCreateView.as_view(),
+        name="year-group-management-grant-list",
+    ),
+    path(
+        "year-group-management-grants/<int:pk>/",
+        YearGroupManagementGrantDetailView.as_view(),
+        name="year-group-management-grant-detail",
+    ),
+    path(
+        "year-group-management-grants/<int:grant_id>/end/",
+        EndYearGroupManagementGrantView.as_view(),
+        name="end-year-group-management-grant",
+    ),
+
+    # Departments
     path(
         "departments/",
         DepartmentListCreateView.as_view(),

@@ -16,6 +16,7 @@ from apps.accounts.models import (
 )
 from apps.church.models import Campus, YearGroup
 
+from .access import build_account_access
 from .serializers import (
     AccountUpdateSerializer,
     AdditionalApplicationSerializer,
@@ -42,9 +43,6 @@ class PublicYearGroupListView(generics.ListAPIView):
     serializer_class = YearGroupSerializer
     pagination_class = None
 
-    def get_queryset(self):
-        return YearGroup.objects.filter(is_active=True)
-
 
 class RegisterView(APIView):
     permission_classes = [permissions.AllowAny]
@@ -57,17 +55,14 @@ class RegisterView(APIView):
         user = serializer.save()
         token, _ = Token.objects.get_or_create(user=user)
 
-        application = user.member_profile.applications.latest("created_at")
-
         return Response(
             {
                 "message": (
                     "Your account has been created. "
-                    "Your membership application is awaiting review."
+                    "You can now submit your membership application."
                 ),
                 "token": token.key,
                 "user": UserSummarySerializer(user).data,
-                "application": ApplicationReadSerializer(application).data,
             },
             status=status.HTTP_201_CREATED,
         )
@@ -161,6 +156,7 @@ class CurrentAccountView(APIView):
                 profile.applications.all(),
                 many=True,
             ).data,
+            "access": build_account_access(user),
         })
 
     def patch(self, request):

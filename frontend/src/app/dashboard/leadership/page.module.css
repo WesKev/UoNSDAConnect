@@ -1,0 +1,601 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-bottom: 32px;
+}
+
+.heading,
+.sectionHeading,
+.applicationTop {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.heading {
+    align-items: flex-end;
+}
+
+.eyebrow {
+    display: block;
+    margin-bottom: 7px;
+    color: #007681;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+}
+
+.heading h1 {
+    margin: 0;
+    color: #003b5c;
+    font-size: clamp(1.65rem, 3vw, 2.1rem);
+    font-weight: 750;
+}
+
+.heading p,
+.sectionHeading p {
+    margin: 7px 0 0;
+    color: #64748b;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.summaryGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.summaryCard,
+.contentCard,
+.formCard,
+.decisionPanel {
+    border: 1px solid #e5eaf0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 35, 55, 0.035);
+}
+
+.summaryCard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+}
+
+.summaryCard span {
+    color: #64748b;
+    font-size: 0.69rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+}
+
+.summaryCard strong {
+    color: #003b5c;
+    font-size: 1.9rem;
+    line-height: 1.2;
+}
+
+.summaryCard small {
+    color: #81909e;
+    font-size: 0.76rem;
+}
+
+.tabs {
+    display: flex;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e5eaf0;
+}
+
+.tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 15px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #64748b;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tabs button:hover {
+    background: #f3f7f8;
+    color: #003b5c;
+}
+
+.tabs .activeTab {
+    background: #eaf3f5;
+    color: #003b5c;
+}
+
+.tabs button span {
+    display: inline-grid;
+    min-width: 22px;
+    height: 22px;
+    place-items: center;
+    padding: 0 6px;
+    border-radius: 20px;
+    background: #fff;
+    color: #007681;
+    font-size: 0.7rem;
+}
+
+.contentCard,
+.formCard {
+    padding: 24px;
+}
+
+.sectionHeading {
+    margin-bottom: 22px;
+}
+
+.sectionHeading h2 {
+    margin: 0;
+    color: #003b5c;
+    font-size: 1.2rem;
+    font-weight: 750;
+}
+
+.applicationList,
+.appointmentList {
+    display: flex;
+    flex-direction: column;
+}
+
+.applicationRecord,
+.appointmentRecord {
+    padding: 20px 0;
+    border-bottom: 1px solid #edf0f3;
+}
+
+.applicationRecord:first-child,
+.appointmentRecord:first-child {
+    padding-top: 0;
+}
+
+.applicationRecord:last-child,
+.appointmentRecord:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.applicationTop {
+    align-items: flex-start;
+}
+
+.applicationTop h3 {
+    margin: 0 0 5px;
+    color: #003b5c;
+    font-size: 0.98rem;
+    font-weight: 750;
+}
+
+.muted {
+    color: #81909e;
+    font-size: 0.78rem;
+}
+
+.statusReview,
+.statusCurrent,
+.statusUpcoming,
+.statusEnded {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 0.69rem;
+    font-weight: 750;
+}
+
+.statusReview {
+    background: #fff3df;
+    color: #9a6417;
+}
+
+.statusCurrent {
+    background: #e6f5ed;
+    color: #24734a;
+}
+
+.statusUpcoming {
+    background: #e9f2fb;
+    color: #28669b;
+}
+
+.statusEnded {
+    background: #edf0f3;
+    color: #64748b;
+}
+
+.detailGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+    margin-top: 20px;
+}
+
+.detailGrid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.detailGrid span {
+    color: #81909e;
+    font-size: 0.72rem;
+}
+
+.detailGrid strong {
+    overflow-wrap: anywhere;
+    color: #334155;
+    font-size: 0.82rem;
+    font-weight: 650;
+}
+
+.applicantNote,
+.appointmentNote {
+    margin-top: 17px;
+    padding: 13px 15px;
+    border-radius: 7px;
+    background: #f4f7f8;
+    color: #64748b;
+    font-size: 0.81rem;
+    line-height: 1.6;
+}
+
+.applicantNote strong {
+    color: #003b5c;
+    font-size: 0.78rem;
+}
+
+.applicantNote p {
+    margin: 5px 0 0;
+}
+
+.appointmentNote {
+    margin-bottom: 0;
+}
+
+.applicationActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 18px;
+}
+
+.primaryButton,
+.secondaryButton,
+.dangerButton {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 41px;
+    padding: 9px 15px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.primaryButton {
+    border-color: #d86018;
+    background: #d86018;
+    color: #fff;
+}
+
+.primaryButton:hover:not(:disabled) {
+    border-color: #bd4d10;
+    background: #bd4d10;
+}
+
+.secondaryButton {
+    border-color: #d8e0e7;
+    background: #fff;
+    color: #003b5c;
+}
+
+.secondaryButton:hover:not(:disabled) {
+    border-color: #007681;
+    background: #f1f6f8;
+}
+
+.dangerButton {
+    border-color: #efd1d1;
+    background: #fff;
+    color: #a63d3d;
+}
+
+.dangerButton:hover:not(:disabled) {
+    border-color: #a63d3d;
+    background: #fceaea;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.dangerButton:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.formGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 19px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.field label {
+    color: #334155;
+    font-size: 0.83rem;
+    font-weight: 700;
+}
+
+.field input,
+.field select,
+.field textarea {
+    width: 100%;
+    min-height: 43px;
+    padding: 10px 12px;
+    border: 1px solid #d8e0e7;
+    border-radius: 7px;
+    outline: none;
+    background: #fff;
+    color: #243746;
+    font: inherit;
+    font-size: 0.87rem;
+}
+
+.field textarea {
+    resize: vertical;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+    border-color: #007681;
+    box-shadow: 0 0 0 3px rgba(0, 118, 129, 0.09);
+}
+
+.field input:disabled,
+.field select:disabled,
+.field textarea:disabled {
+    background: #f5f7f8;
+    cursor: not-allowed;
+}
+
+.fullWidth {
+    grid-column: 1 / -1;
+}
+
+.formActions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+    padding-top: 18px;
+    border-top: 1px solid #edf0f3;
+}
+
+.emptyState {
+    padding: 35px 15px;
+    text-align: center;
+}
+
+.emptyIcon {
+    display: inline-grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border-radius: 50%;
+    background: #eaf3f5;
+    color: #007681;
+    font-size: 1.4rem;
+}
+
+.emptyState h3 {
+    margin: 14px 0 6px;
+    color: #003b5c;
+    font-size: 0.98rem;
+}
+
+.emptyState p {
+    max-width: 430px;
+    margin: 0 auto;
+    color: #81909e;
+    font-size: 0.83rem;
+    line-height: 1.6;
+}
+
+.error,
+.success {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.error {
+    background: #fceaea;
+    color: #a63d3d;
+}
+
+.success {
+    background: #e6f5ed;
+    color: #24734a;
+}
+
+.error button,
+.success button {
+    flex-shrink: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.modalBackdrop {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow-y: auto;
+    padding: 24px;
+    background: rgba(10, 30, 43, 0.52);
+}
+
+.decisionPanel {
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    padding: 25px;
+}
+
+.closeButton {
+    display: grid;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid #e5eaf0;
+    border-radius: 50%;
+    background: #fff;
+    color: #64748b;
+    font-size: 1.3rem;
+    cursor: pointer;
+}
+
+.loading {
+    display: flex;
+    min-height: 300px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    color: #64748b;
+    font-size: 0.87rem;
+}
+
+.spinner {
+    width: 30px;
+    height: 30px;
+    border: 3px solid #dce7eb;
+    border-top-color: #007681;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (max-width: 760px) {
+    .heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .summaryGrid {
+        gap: 11px;
+    }
+
+    .summaryCard {
+        padding: 16px;
+    }
+
+    .summaryCard strong {
+        font-size: 1.55rem;
+    }
+
+    .detailGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .contentCard,
+    .formCard {
+        padding: 18px;
+    }
+}
+
+@media (max-width: 520px) {
+    .summaryGrid,
+    .formGrid,
+    .detailGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .tabs {
+        overflow-x: auto;
+    }
+
+    .tabs button {
+        flex-shrink: 0;
+        padding: 10px;
+    }
+
+    .sectionHeading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .applicationTop {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .applicationActions {
+        flex-direction: column;
+    }
+
+    .applicationActions button,
+    .sectionHeading > button {
+        width: 100%;
+    }
+
+    .formActions {
+        flex-direction: column-reverse;
+    }
+
+    .formActions button {
+        width: 100%;
+    }
+
+    .modalBackdrop {
+        align-items: flex-start;
+        padding: 12px;
+    }
+
+    .decisionPanel {
+        max-height: calc(100vh - 24px);
+        padding: 18px;
+    }
+}
