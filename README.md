@@ -1,10 +1,10 @@
-# ChurchKonnect
+# UoNSDAConnect
 
 A full-stack church management system developed as an eMobilis capstone project.
 
 ## Overview
 
-ChurchKonnect simplifies church administration across multiple campuses through membership management, financial tracking, communication, event coordination and departmental management.
+UoNSDAConnect simplifies church administration across multiple campuses through membership management, financial tracking, communication, event coordination and departmental management.
 
 Initially designed for the University of Nairobi SDA Church, with the goal of adapting it to other churches.
 
