@@ -97,7 +97,9 @@ class MpesaContributionTests(TestCase):
                     "MerchantRequestID": "merchant_test_002",
                     "CheckoutRequestID": "ws_CO_TEST_002",
                     "ResultCode": 0,
-                    "ResultDesc": "The service request is processed successfully.",
+                    "ResultDesc": (
+                        "The service request is processed successfully."
+                    ),
                     "CallbackMetadata": {
                         "Item": [
                             {"Name": "Amount", "Value": 500},
@@ -119,18 +121,8 @@ class MpesaContributionTests(TestCase):
             }
         }
 
-    @patch("apps.finance.payment_services.query_stk_push")
-    def test_successful_callback_confirms_contribution(
-        self,
-        mock_query,
-    ):
+    def test_successful_callback_confirms_contribution(self):
         contribution = self.create_contribution()
-
-        mock_query.return_value = {
-            "ResponseCode": "0",
-            "ResultCode": "0",
-            "ResultDesc": "The service request is processed successfully.",
-        }
 
         process_mpesa_callback(self.successful_callback())
 
@@ -156,19 +148,8 @@ class MpesaContributionTests(TestCase):
             1,
         )
 
-    @patch("apps.finance.payment_services.query_stk_push")
-    def test_repeated_successful_callback_does_not_duplicate_payment(
-        self,
-        mock_query,
-    ):
+    def test_repeated_successful_callback_does_not_duplicate_payment(self):
         contribution = self.create_contribution()
-
-        mock_query.return_value = {
-            "ResponseCode": "0",
-            "ResultCode": "0",
-            "ResultDesc": "Success",
-        }
-
         callback = self.successful_callback()
 
         process_mpesa_callback(callback)
@@ -199,11 +180,7 @@ class MpesaContributionTests(TestCase):
             2,
         )
 
-    @patch("apps.finance.payment_services.query_stk_push")
-    def test_failed_callback_marks_contribution_failed(
-        self,
-        mock_query,
-    ):
+    def test_failed_callback_marks_contribution_failed(self):
         contribution = self.create_contribution()
 
         callback = {
@@ -225,13 +202,8 @@ class MpesaContributionTests(TestCase):
             Contribution.Status.FAILED,
         )
         self.assertEqual(LedgerEntry.objects.count(), 0)
-        mock_query.assert_not_called()
 
-    @patch("apps.finance.payment_services.query_stk_push")
-    def test_late_failed_callback_does_not_change_cancelled_status(
-        self,
-        mock_query,
-    ):
+    def test_late_failed_callback_does_not_change_cancelled_status(self):
         contribution = self.create_contribution(
             status=Contribution.Status.CANCELLED,
         )
@@ -255,4 +227,3 @@ class MpesaContributionTests(TestCase):
             Contribution.Status.CANCELLED,
         )
         self.assertEqual(LedgerEntry.objects.count(), 0)
-        mock_query.assert_not_called()

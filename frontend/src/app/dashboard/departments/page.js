@@ -2,281 +2,194 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useDashboard } from "../dashboard-context";
 import styles from "./page.module.css";
 
-const CAMPUSES = [
-    "Chiromo",
-    "Kenya Science",
-    "Kikuyu",
-    "Lower Kabete",
-    "Main",
-    "Medical School",
-    "Parklands",
-    "PUEA",
-    "Upper Kabete",
-];
-
-// Illustrative frontend data. Replace with API data during integration.
-const INITIAL_DEPARTMENTS = [
+const DEPARTMENTS = [
     {
         id: 1,
         name: "Music Department",
-        description: "Coordinates music ministry, worship teams and musical development across the church.",
-        category: "Worship & Music",
-        units: [
-            { id: 11, scope: "OVERALL", campus: null, description: "Coordinates music activities across UoNSDA." },
-            { id: 12, scope: "CAMPUS", campus: "Main", description: "Coordinates music activities at Main Campus." },
-        ],
-        leaders: [],
-        active: true,
+        description: "Coordinates music activities, worship teams and musical development across the church.",
+        slug: "music",
     },
     {
         id: 2,
         name: "Evangelism Department",
         description: "Coordinates outreach, evangelism, Bible studies and community engagement.",
-        category: "Mission & Outreach",
-        units: [
-            { id: 21, scope: "OVERALL", campus: null, description: "Coordinates outreach across all campuses." },
-        ],
-        leaders: [],
-        active: true,
+        slug: "evangelism",
     },
     {
         id: 3,
         name: "Communication Department",
         description: "Supports church communication, media, publicity and digital engagement.",
-        category: "Communication",
-        units: [
-            { id: 31, scope: "OVERALL", campus: null, description: "Coordinates communication across UoNSDA." },
-        ],
-        leaders: [],
-        active: true,
+        slug: "communication",
     },
     {
         id: 4,
         name: "Welfare Department",
         description: "Coordinates member care, welfare initiatives and practical support.",
-        category: "Member Care",
-        units: [
-            { id: 41, scope: "OVERALL", campus: null, description: "Coordinates welfare initiatives." },
-        ],
-        leaders: [],
-        active: true,
+        slug: "welfare",
     },
     {
         id: 5,
         name: "Sabbath School Department",
         description: "Supports Bible study, Sabbath School programmes and spiritual growth.",
-        category: "Spiritual Growth",
-        units: [
-            { id: 51, scope: "OVERALL", campus: null, description: "Coordinates Sabbath School activities." },
-        ],
-        leaders: [],
-        active: true,
+        slug: "sabbath-school",
     },
     {
         id: 6,
         name: "Youth Department",
         description: "Coordinates youth-focused programmes, development and participation.",
-        category: "Youth Development",
-        units: [
-            { id: 61, scope: "OVERALL", campus: null, description: "Coordinates youth programmes across campuses." },
-        ],
-        leaders: [],
-        active: true,
+        slug: "youth",
+    },
+    {
+        id: 7,
+        name: "Prayer and Fellowship",
+        description: "Coordinates prayer initiatives, encourages fellowship and supports spiritual growth across the church.",
+        slug: "prayer-and-fellowship",
     },
 ];
 
-const EMPTY_FORM = {
-    name: "",
-    description: "",
-    category: "",
-};
+function isAppointmentActive(item) {
+    if (item.is_current === false || item.is_active === false) {
+        return false;
+    }
+
+    const status = String(item.status || "").toUpperCase();
+
+    if (["ENDED", "EXPIRED", "INACTIVE", "REVOKED"].includes(status)) {
+        return false;
+    }
+
+    if (item.ends_on) {
+        const end = new Date(`${item.ends_on}T00:00:00`);
+        const today = new Date();
+
+        today.setHours(0, 0, 0, 0);
+
+        if (!Number.isNaN(end.getTime()) && end < today) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function getDepartmentName(item) {
+    return (
+        item.department_name ||
+        item.department?.name ||
+        item.department?.title ||
+        ""
+    );
+}
+
+function normalise(value = "") {
+    return String(value)
+        .toLowerCase()
+        .replace(/ department$/, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+}
 
 export default function DepartmentsPage() {
-    const { access = {}, activeAffiliation } = useDashboard();
+    const router = useRouter();
 
-    const canManage = access.can_manage_departments === true;
+    const {
+        departmentAppointments = [],
+        leadershipAppointments = [],
+    } = useDashboard();
 
-    const [departments, setDepartments] = useState(INITIAL_DEPARTMENTS);
-    const [search, setSearch] = useState("");
-    const [scope, setScope] = useState("ALL");
-    const [campus, setCampus] = useState("ALL");
-    const [selectedDepartment, setSelectedDepartment] = useState(null);
-    const [showForm, setShowForm] = useState(false);
-    const [form, setForm] = useState(EMPTY_FORM);
-    const [formError, setFormError] = useState("");
     const [activeTab, setActiveTab] = useState("directory");
+    const [search, setSearch] = useState("");
+
+    const managedDepartments = useMemo(() => {
+        const uniqueAppointments = new Map();
+
+        [...departmentAppointments, ...leadershipAppointments].forEach(item => {
+            if (!isAppointmentActive(item)) return;
+
+            const area = String(item.area || "").toUpperCase();
+
+            const isDepartmentAppointment =
+                area.includes("DEPARTMENT") ||
+                item.department ||
+                item.department_name;
+
+            if (!isDepartmentAppointment) return;
+
+            const key = item.id ?? [
+                getDepartmentName(item),
+                item.role,
+                item.starts_on,
+            ].join(":");
+
+            uniqueAppointments.set(key, item);
+        });
+
+        const departmentSlugs = new Set(
+            [...uniqueAppointments.values()]
+                .map(item => normalise(getDepartmentName(item)))
+                .filter(Boolean)
+        );
+
+        return DEPARTMENTS.filter(department =>
+            departmentSlugs.has(department.slug)
+        );
+    }, [departmentAppointments, leadershipAppointments]);
 
     const filteredDepartments = useMemo(() => {
-        return departments.filter((department) => {
-            const matchesSearch =
-                department.name.toLowerCase().includes(search.toLowerCase()) ||
-                department.description.toLowerCase().includes(search.toLowerCase()) ||
-                department.category.toLowerCase().includes(search.toLowerCase());
+        const query = search.trim().toLowerCase();
 
-            const matchesScope =
-                scope === "ALL" ||
-                department.units.some((unit) => unit.scope === scope);
+        if (!query) return DEPARTMENTS;
 
-            const matchesCampus =
-                campus === "ALL" ||
-                department.units.some(
-                    (unit) =>
-                        unit.scope === "OVERALL" ||
-                        unit.campus === campus
-                );
+        return DEPARTMENTS.filter(department =>
+            department.name.toLowerCase().includes(query) ||
+            department.description.toLowerCase().includes(query)
+        );
+    }, [search]);
 
-            return department.active && matchesSearch && matchesScope && matchesCampus;
-        });
-    }, [departments, search, scope, campus]);
-
-    const totalUnits = departments.reduce(
-        (total, department) => total + department.units.length,
-        0
-    );
-
-    function updateForm(event) {
-        const { name, value } = event.target;
-        setForm((previous) => ({ ...previous, [name]: value }));
+    function openDepartment(slug) {
+        router.push(`/dashboard/departments/${slug}`);
     }
 
-    function createDepartment(event) {
-        event.preventDefault();
-        setFormError("");
-
-        if (!form.name.trim() || !form.description.trim()) {
-            setFormError("Please provide a department name and description.");
-            return;
-        }
-
-        const department = {
-            id: Date.now(),
-            name: form.name.trim(),
-            description: form.description.trim(),
-            category: form.category.trim() || "General",
-            units: [],
-            leaders: [],
-            active: true,
-        };
-
-        setDepartments((previous) => [...previous, department]);
-        setForm(EMPTY_FORM);
-        setShowForm(false);
-        setSelectedDepartment(department);
-    }
-
-    function addUnit(departmentId, unitScope, selectedCampus) {
-        const newUnit = {
-            id: Date.now(),
-            scope: unitScope,
-            campus: unitScope === "CAMPUS" ? selectedCampus : null,
-            description:
-                unitScope === "OVERALL"
-                    ? "Overall department unit."
-                    : `${selectedCampus} department unit.`,
-        };
-
-        setDepartments((previous) =>
-            previous.map((department) =>
-                department.id === departmentId
-                    ? { ...department, units: [...department.units, newUnit] }
-                    : department
-            )
-        );
-
-        setSelectedDepartment((previous) =>
-            previous?.id === departmentId
-                ? { ...previous, units: [...previous.units, newUnit] }
-                : previous
-        );
-    }
-
-    function archiveDepartment(departmentId) {
-        if (!window.confirm("Archive this department in this frontend preview?")) {
-            return;
-        }
-
-        setDepartments((previous) =>
-            previous.map((department) =>
-                department.id === departmentId
-                    ? { ...department, active: false }
-                    : department
-            )
-        );
-
-        setSelectedDepartment(null);
+    function openDepartmentManagement(slug) {
+        router.push(`/dashboard/departments/management/${slug}`);
     }
 
     return (
-        <div className={styles.page}>
+        <main className={styles.page}>
             <section className={styles.hero}>
                 <div>
                     <span className={styles.eyebrow}>CHURCH LIFE</span>
                     <h1>Departments</h1>
                     <p>
-                        Discover where you can serve, grow and contribute to
-                        the life and mission of UoNSDA.
+                        Explore the departments of UoNSDA, discover their work
+                        and find opportunities to participate and serve.
                     </p>
                 </div>
-
-                {canManage && (
-                    <button
-                        className={styles.primaryButton}
-                        onClick={() => setShowForm(true)}
-                    >
-                        <span>＋</span> Add department
-                    </button>
-                )}
             </section>
 
-            <div className={styles.previewNotice}>
-                <span className={styles.noticeIcon}>i</span>
-                <div>
-                    <strong>Frontend preview data</strong>
-                    <p>
-                        The departments displayed here are illustrative.
-                        Changes made in this preview are not yet saved to the server.
-                    </p>
-                </div>
-            </div>
-
-            <section className={styles.stats}>
-                <article className={styles.statCard}>
-                    <span>ACTIVE DEPARTMENTS</span>
-                    <strong>{departments.filter((item) => item.active).length}</strong>
-                </article>
-                <article className={styles.statCard}>
-                    <span>DEPARTMENT UNITS</span>
-                    <strong>{totalUnits}</strong>
-                </article>
-                <article className={styles.statCard}>
-                    <span>YOUR CAMPUS</span>
-                    <strong className={styles.campusStat}>
-                        {activeAffiliation?.campus_name || "Not assigned"}
-                    </strong>
-                </article>
-            </section>
-
-            <div className={styles.tabs}>
+            <nav className={styles.tabs}>
                 <button
+                    type="button"
                     className={activeTab === "directory" ? styles.activeTab : ""}
                     onClick={() => setActiveTab("directory")}
                 >
-                    Department directory
+                    Departments
                 </button>
 
-                {canManage && (
+                {managedDepartments.length > 0 && (
                     <button
+                        type="button"
                         className={activeTab === "management" ? styles.activeTab : ""}
                         onClick={() => setActiveTab("management")}
                     >
-                        Management
+                        Department Management
                     </button>
                 )}
-            </div>
+            </nav>
 
             {activeTab === "directory" && (
                 <>
@@ -287,289 +200,101 @@ export default function DepartmentsPage() {
                                 type="search"
                                 placeholder="Search departments..."
                                 value={search}
-                                onChange={(event) => setSearch(event.target.value)}
+                                onChange={event => setSearch(event.target.value)}
                             />
                         </div>
-
-                        <select
-                            value={scope}
-                            onChange={(event) => setScope(event.target.value)}
-                            aria-label="Filter by department scope"
-                        >
-                            <option value="ALL">All scopes</option>
-                            <option value="OVERALL">Overall departments</option>
-                            <option value="CAMPUS">Campus departments</option>
-                        </select>
-
-                        <select
-                            value={campus}
-                            onChange={(event) => setCampus(event.target.value)}
-                            aria-label="Filter by campus"
-                        >
-                            <option value="ALL">All campuses</option>
-                            {CAMPUSES.map((item) => (
-                                <option key={item} value={item}>{item}</option>
-                            ))}
-                        </select>
                     </section>
 
                     <div className={styles.resultsHeading}>
                         <div>
                             <h2>Explore departments</h2>
-                            <p>{filteredDepartments.length} departments found</p>
+                            <p>
+                                {filteredDepartments.length} departments
+                            </p>
                         </div>
                     </div>
 
                     {filteredDepartments.length > 0 ? (
                         <div className={styles.departmentGrid}>
-                            {filteredDepartments.map((department) => (
-                                <article className={styles.departmentCard} key={department.id}>
+                            {filteredDepartments.map(department => (
+                                <article
+                                    className={styles.departmentCard}
+                                    key={department.id}
+                                >
                                     <div className={styles.departmentTop}>
-                                        <span className={styles.departmentIcon}>✧</span>
-                                        <span className={styles.category}>{department.category}</span>
+                                        <span className={styles.departmentIcon}>
+                                            ✧
+                                        </span>
                                     </div>
 
                                     <h3>{department.name}</h3>
                                     <p>{department.description}</p>
 
-                                    <div className={styles.departmentMeta}>
-                                        <span>
-                                            {department.units.length} unit
-                                            {department.units.length === 1 ? "" : "s"}
-                                        </span>
-                                        <span>
-                                            {department.units.some((unit) => unit.scope === "OVERALL")
-                                                ? "Overall"
-                                                : "Campus"}
-                                        </span>
-                                    </div>
-
                                     <button
+                                        type="button"
                                         className={styles.viewButton}
-                                        onClick={() => setSelectedDepartment(department)}
+                                        onClick={() => openDepartment(department.slug)}
                                     >
-                                        Explore department <span>→</span>
+                                        View department <span>→</span>
                                     </button>
                                 </article>
                             ))}
                         </div>
                     ) : (
                         <div className={styles.emptyState}>
-                            <span>⌕</span>
                             <h3>No departments found</h3>
-                            <p>Try another search term or change your filters.</p>
+                            <p>Try another search term.</p>
+
                             <button
-                                onClick={() => {
-                                    setSearch("");
-                                    setScope("ALL");
-                                    setCampus("ALL");
-                                }}
+                                type="button"
+                                onClick={() => setSearch("")}
                             >
-                                Clear filters
+                                Clear search
                             </button>
                         </div>
                     )}
                 </>
             )}
 
-            {activeTab === "management" && canManage && (
+            {activeTab === "management" && managedDepartments.length > 0 && (
                 <section className={styles.management}>
                     <div className={styles.resultsHeading}>
                         <div>
-                            <h2>Department management</h2>
-                            <p>Manage department records and their organisational units.</p>
+                            <h2>Department Management</h2>
+                            <p>
+                                Open a department where you hold an active
+                                leadership appointment.
+                            </p>
                         </div>
-                        <button
-                            className={styles.primaryButton}
-                            onClick={() => setShowForm(true)}
-                        >
-                            ＋ Add department
-                        </button>
                     </div>
 
                     <div className={styles.managementList}>
-                        {departments.filter((item) => item.active).map((department) => (
-                            <article key={department.id} className={styles.managementItem}>
+                        {managedDepartments.map(department => (
+                            <article
+                                className={styles.managementItem}
+                                key={department.id}
+                            >
                                 <div>
                                     <strong>{department.name}</strong>
-                                    <p>{department.units.length} organisational units</p>
+                                    <p>
+                                        Open your department responsibilities
+                                        and management tools.
+                                    </p>
                                 </div>
-                                <button onClick={() => setSelectedDepartment(department)}>
-                                    Manage →
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        openDepartmentManagement(department.slug)
+                                    }
+                                >
+                                    Manage department →
                                 </button>
                             </article>
                         ))}
                     </div>
                 </section>
             )}
-
-            {selectedDepartment && (
-                <div className={styles.modalBackdrop} onClick={() => setSelectedDepartment(null)}>
-                    <section
-                        className={styles.modal}
-                        onClick={(event) => event.stopPropagation()}
-                    >
-                        <button
-                            className={styles.closeButton}
-                            onClick={() => setSelectedDepartment(null)}
-                            aria-label="Close department details"
-                        >
-                            ×
-                        </button>
-
-                        <span className={styles.eyebrow}>DEPARTMENT DETAILS</span>
-                        <h2>{selectedDepartment.name}</h2>
-                        <p className={styles.modalDescription}>
-                            {selectedDepartment.description}
-                        </p>
-
-                        <div className={styles.modalSection}>
-                            <h3>Organisational units</h3>
-
-                            {selectedDepartment.units.length > 0 ? (
-                                selectedDepartment.units.map((unit) => (
-                                    <div className={styles.unitItem} key={unit.id}>
-                                        <div>
-                                            <strong>
-                                                {unit.scope === "OVERALL"
-                                                    ? "Overall unit"
-                                                    : `${unit.campus} unit`}
-                                            </strong>
-                                            <p>{unit.description}</p>
-                                        </div>
-                                        <span>{unit.scope}</span>
-                                    </div>
-                                ))
-                            ) : (
-                                <p className={styles.muted}>
-                                    No organisational units have been added yet.
-                                </p>
-                            )}
-                        </div>
-
-                        <div className={styles.modalSection}>
-                            <h3>Department leadership</h3>
-                            {selectedDepartment.leaders.length > 0 ? (
-                                selectedDepartment.leaders.map((leader, index) => (
-                                    <div key={index} className={styles.unitItem}>
-                                        <strong>{leader.name}</strong>
-                                        <span>{leader.role}</span>
-                                    </div>
-                                ))
-                            ) : (
-                                <p className={styles.muted}>
-                                    Leadership appointments will appear here when connected.
-                                </p>
-                            )}
-                        </div>
-
-                        {canManage && (
-                            <div className={styles.modalSection}>
-                                <h3>Add an organisational unit</h3>
-                                <div className={styles.unitActions}>
-                                    <button
-                                        onClick={() =>
-                                            addUnit(selectedDepartment.id, "OVERALL", null)
-                                        }
-                                    >
-                                        ＋ Overall unit
-                                    </button>
-
-                                    <select
-                                        defaultValue=""
-                                        onChange={(event) => {
-                                            if (event.target.value) {
-                                                addUnit(
-                                                    selectedDepartment.id,
-                                                    "CAMPUS",
-                                                    event.target.value
-                                                );
-                                                event.target.value = "";
-                                            }
-                                        }}
-                                    >
-                                        <option value="">＋ Add campus unit</option>
-                                        {CAMPUSES.map((item) => (
-                                            <option key={item} value={item}>{item}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <button
-                                    className={styles.archiveButton}
-                                    onClick={() => archiveDepartment(selectedDepartment.id)}
-                                >
-                                    Archive department
-                                </button>
-                            </div>
-                        )}
-                    </section>
-                </div>
-            )}
-
-            {showForm && canManage && (
-                <div className={styles.modalBackdrop} onClick={() => setShowForm(false)}>
-                    <form
-                        className={styles.modal}
-                        onSubmit={createDepartment}
-                        onClick={(event) => event.stopPropagation()}
-                    >
-                        <button
-                            type="button"
-                            className={styles.closeButton}
-                            onClick={() => setShowForm(false)}
-                        >
-                            ×
-                        </button>
-
-                        <span className={styles.eyebrow}>DEPARTMENT MANAGEMENT</span>
-                        <h2>Create a department</h2>
-                        <p className={styles.modalDescription}>
-                            Add a department to the directory.
-                        </p>
-
-                        <label htmlFor="department-name">Department name</label>
-                        <input
-                            id="department-name"
-                            name="name"
-                            value={form.name}
-                            onChange={updateForm}
-                            placeholder="e.g. Music Department"
-                            required
-                        />
-
-                        <label htmlFor="department-category">Category</label>
-                        <input
-                            id="department-category"
-                            name="category"
-                            value={form.category}
-                            onChange={updateForm}
-                            placeholder="e.g. Worship & Music"
-                        />
-
-                        <label htmlFor="department-description">Description</label>
-                        <textarea
-                            id="department-description"
-                            name="description"
-                            value={form.description}
-                            onChange={updateForm}
-                            rows={4}
-                            placeholder="Describe the department's purpose..."
-                            required
-                        />
-
-                        {formError && <p className={styles.formError}>{formError}</p>}
-
-                        <button className={styles.primaryButton} type="submit">
-                            Create department
-                        </button>
-                    </form>
-                </div>
-            )}
-
-            <div className={styles.backLink}>
-                <Link href="/dashboard">← Back to dashboard</Link>
-            </div>
-        </div>
+        </main>
     );
 }

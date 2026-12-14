@@ -11,6 +11,13 @@ from .models import (
     DepartmentLeadershipAppointment,
 )
 
+from .department_content_models import (
+    DepartmentProgramme,
+    DepartmentAnnouncement,
+    DepartmentSuggestion,
+    DepartmentChatMessage,
+)
+
 
 @admin.register(Campus)
 class CampusAdmin(admin.ModelAdmin):
@@ -96,3 +103,119 @@ class DepartmentLeadershipAppointmentAdmin(admin.ModelAdmin):
     autocomplete_fields = ("department_unit", "user", "appointed_by")
     readonly_fields = ("created_at", "updated_at")
     date_hierarchy = "starts_on"
+
+
+@admin.register(DepartmentProgramme)
+class DepartmentProgrammeAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "department_unit",
+        "date",
+        "venue",
+        "created_by",
+        "created_at",
+    )
+    list_filter = (
+        "department_unit__department",
+        "department_unit__scope",
+        "department_unit__campus",
+        "date",
+    )
+    search_fields = (
+        "title",
+        "description",
+        "venue",
+        "created_by__first_name",
+        "created_by__last_name",
+    )
+    autocomplete_fields = (
+        "department_unit",
+        "created_by",
+        "updated_by",
+    )
+    readonly_fields = ("created_at", "updated_at")
+    date_hierarchy = "date"
+
+
+@admin.register(DepartmentAnnouncement)
+class DepartmentAnnouncementAdmin(admin.ModelAdmin):
+    list_display = (
+        "title",
+        "department_unit",
+        "created_by",
+        "created_at",
+    )
+    list_filter = (
+        "department_unit__department",
+        "department_unit__scope",
+        "department_unit__campus",
+    )
+    search_fields = (
+        "title",
+        "message",
+        "created_by__first_name",
+        "created_by__last_name",
+    )
+    autocomplete_fields = (
+        "department_unit",
+        "created_by",
+        "updated_by",
+    )
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(DepartmentSuggestion)
+class DepartmentSuggestionAdmin(admin.ModelAdmin):
+    list_display = (
+        "subject",
+        "department",
+        "type",
+        "status",
+        "submitted_by",
+        "submitted_at",
+    )
+    list_filter = ("department", "type", "status")
+    search_fields = (
+        "subject",
+        "message",
+        "response",
+        "submitted_by__first_name",
+        "submitted_by__last_name",
+    )
+    autocomplete_fields = (
+        "department",
+        "submitted_by",
+        "responded_by",
+    )
+    readonly_fields = (
+        "submitted_at",
+        "responded_at",
+        "updated_at",
+    )
+
+
+@admin.register(DepartmentChatMessage)
+class DepartmentChatMessageAdmin(admin.ModelAdmin):
+    list_display = (
+        "department_unit",
+        "author",
+        "created_at",
+    )
+    list_filter = (
+        "department_unit__department",
+        "department_unit__scope",
+        "department_unit__campus",
+    )
+    search_fields = (
+        "message",
+        "author__first_name",
+        "author__last_name",
+    )
+    autocomplete_fields = ("department_unit", "author")
+    readonly_fields = ("created_at",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

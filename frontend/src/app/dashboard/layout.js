@@ -116,7 +116,20 @@ export default function DashboardLayout({ children }) {
     const user = account?.user;
     const profile = account?.profile;
     const affiliations = account?.affiliations || [];
-    const access = account?.access || {};
+    const actualAccess = account?.access || {};
+
+    // Temporary frontend preview. Never enabled in production.
+    const isLeadershipPreview = process.env.NODE_ENV === "development";
+
+    const access = isLeadershipPreview
+        ? {
+            ...actualAccess,
+            can_view_leadership: true,
+            can_review_applications: true,
+            can_manage_leadership: true,
+        }
+        : actualAccess;
+
     const activeAffiliation = affiliations[0] || null;
 
     const fullName =
@@ -151,6 +164,7 @@ export default function DashboardLayout({ children }) {
         affiliations,
         activeAffiliation,
         access,
+        isLeadershipPreview,
         leadershipAppointments: access.leadership_appointments || [],
         departmentAppointments: access.department_appointments || [],
         refreshAccount: loadAccount,

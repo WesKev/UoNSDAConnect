@@ -11,7 +11,6 @@ from django.utils import timezone
 from .daraja import (
     DarajaError,
     initiate_stk_push,
-    query_stk_push,
 )
 from .models import (
     Contribution,
@@ -146,13 +145,12 @@ def initiate_contribution(
         )
 
     except DarajaError as exc:
-        # A network timeout can happen after Safaricom has received
-        # the request. Do not mark that ambiguous attempt as failed.
         contribution.status = (
             Contribution.Status.VERIFYING
             if exc.ambiguous
             else Contribution.Status.FAILED
         )
+
         contribution.save(
             update_fields=["status", "updated_at"]
         )
@@ -253,7 +251,10 @@ def _mark_contribution_failed(contribution, reason):
             return locked
 
         locked.status = Contribution.Status.FAILED
-        locked.save(update_fields=["status", "updated_at"])
+
+        locked.save(
+            update_fields=["status", "updated_at"]
+        )
 
         record_finance_audit(
             actor=None,
@@ -373,9 +374,11 @@ def confirm_verified_contribution(
 
 def verify_contribution(contribution):
     """
-    Query Safaricom and reconcile a successful callback.
+    Reconcile a contribution using the authoritative Safaricom STK callback.
 
     A successful STK initiation alone never confirms payment.
+    A successful, matched callback is reconciled after validating
+    its amount, phone number and unique M-Pesa receipt.
     """
     if contribution.status in {
         Contribution.Status.PAID,
@@ -397,7 +400,21 @@ def verify_contribution(contribution):
         contribution.callback_payload
     )
 
-    if str(callback_body.get("ResultCode")) != "0":
+    callback_checkout_id = callback_body.get("CheckoutRequestID")
+
+    if str(callback_checkout_id) != str(contribution.checkout_request_id):
+        raise ValidationError(
+            "The Safaricom callback does not match this contribution."
+        )
+
+    result_code = callback_body.get("ResultCode")
+
+    if result_code is None:
+        raise ValidationError(
+            "The Safaricom callback is missing its payment result code."
+        )
+
+    if str(result_code) != "0":
         return _mark_contribution_failed(
             contribution,
             callback_body.get(
@@ -406,49 +423,10 @@ def verify_contribution(contribution):
             ),
         )
 
-    try:
-        query_response = query_stk_push(
-            checkout_request_id=contribution.checkout_request_id,
-        )
-    except DarajaError as exc:
-        record_finance_audit(
-            actor=None,
-            action="MPESA_VERIFICATION_UNAVAILABLE",
-            object_type="Contribution",
-            object_reference=contribution.reference,
-            details={"error": str(exc)},
-        )
-        return contribution
-
-    if str(query_response.get("ResponseCode")) != "0":
-        raise DarajaError(
-            query_response.get(
-                "errorMessage",
-                "Daraja could not accept the verification query.",
-            ),
-            ambiguous=True,
-        )
-
-    result_code = query_response.get("ResultCode")
-
-    if result_code is None:
-        # Query accepted but final result is not yet available.
-        return contribution
-
-    if str(result_code) != "0":
-        return _mark_contribution_failed(
-            contribution,
-            query_response.get(
-                "ResultDesc",
-                "Safaricom verification reported an unsuccessful payment.",
-            ),
-        )
-
     return confirm_verified_contribution(
         contribution=contribution,
         callback_metadata=metadata,
     )
-
 
 
 def process_mpesa_callback(payload):
@@ -524,5 +502,7 @@ def process_mpesa_callback(payload):
         callback_log.processing_error = (
             f"{type(exc).__name__}: {exc}"
         )
-        callback_log.save(update_fields=["processing_error"])
+        callback_log.save(
+            update_fields=["processing_error"]
+        )
         raise

@@ -28,6 +28,30 @@ from .serializers import (
 )
 
 
+class ContributionAccountOptionsView(APIView):
+    """
+    Return active contribution destinations without exposing account balances.
+    Available to every authenticated member.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        accounts = FinancialAccount.objects.filter(
+            is_active=True,
+        ).order_by("scope", "name")
+
+        return Response([
+            {
+                "id": account.pk,
+                "code": account.code,
+                "name": account.name,
+                "scope": account.scope,
+            }
+            for account in accounts
+        ])
+
+
 class FinancialAccountListView(generics.ListAPIView):
     """
     List financial accounts whose balances the user is authorised to view.
@@ -189,7 +213,7 @@ class MyContributionListView(generics.ListAPIView):
         ).select_related(
             "account",
             "receipt",
-        )
+        ).order_by("-created_at")
 
 
 class OverallContributionListView(generics.ListAPIView):
@@ -218,4 +242,4 @@ class OverallContributionListView(generics.ListAPIView):
             "account",
             "receipt",
             "contributor",
-        )
+        ).order_by("-created_at")

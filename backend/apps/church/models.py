@@ -348,3 +348,11 @@ class DepartmentLeadershipAppointment(models.Model):
             f"{self.user} - {self.get_role_display()} "
             f"({self.department_unit})"
         )
+
+# Department workspace content models
+from .department_content_models import (
+    DepartmentProgramme,
+    DepartmentAnnouncement,
+    DepartmentSuggestion,
+    DepartmentChatMessage,
+)

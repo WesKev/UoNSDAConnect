@@ -43,6 +43,11 @@ class PublicYearGroupListView(generics.ListAPIView):
     serializer_class = YearGroupSerializer
     pagination_class = None
 
+    def get_queryset(self):
+        return YearGroup.objects.filter(
+            is_active=True
+        ).order_by("display_order")
+
 
 class RegisterView(APIView):
     permission_classes = [permissions.AllowAny]

@@ -1,0 +1,406 @@
+
+.page {
+    width: 100%;
+    max-width: 1450px;
+    margin: 0 auto;
+    padding: 28px;
+    color: #243746;
+}
+
+.back {
+    display: inline-block;
+    margin-bottom: 24px;
+    color: #007681;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.header {
+    margin-bottom: 28px;
+}
+
+.eyebrow {
+    color: #007681;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+}
+
+.header h1 {
+    margin: 7px 0;
+    color: #003b5c;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.header p,
+.sectionHeader p {
+    margin: 0;
+    color: #71808b;
+    font-size: 14px;
+}
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.summary > div,
+.card {
+    padding: 22px;
+    background: #fff;
+    border: 1px solid #e8edf0;
+    border-radius: 12px;
+}
+
+.summary span,
+.summary strong {
+    display: block;
+}
+
+.summary span {
+    margin-bottom: 8px;
+    color: #71808b;
+    font-size: 13px;
+}
+
+.summary strong {
+    color: #003b5c;
+    font-size: 25px;
+}
+
+.sectionHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.sectionHeader h2 {
+    margin: 0 0 6px;
+    color: #003b5c;
+    font-size: 19px;
+}
+
+.count {
+    color: #71808b;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(170px, 220px) auto;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.filters input,
+.filters select {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 12px;
+    color: #344b5a;
+    background: #fff;
+    border: 1px solid #dce4e9;
+    border-radius: 7px;
+    font: inherit;
+    font-size: 13px;
+}
+
+.filters button,
+.empty button {
+    min-height: 42px;
+    padding: 0 15px;
+    color: #007681;
+    background: #fff;
+    border: 1px solid #007681;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tableWrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.tableWrap table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+.tableWrap th {
+    padding: 13px 12px;
+    color: #71808b;
+    background: #f7f9fa;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.tableWrap td {
+    padding: 15px 12px;
+    border-bottom: 1px solid #edf0f2;
+    color: #425563;
+    font-size: 13px;
+}
+
+.tableWrap td strong {
+    color: #003b5c;
+}
+
+.amount {
+    color: #003b5c !important;
+    font-weight: 700;
+}
+
+.viewButton {
+    padding: 7px 11px;
+    color: #007681;
+    background: #eef7f7;
+    border: 0;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.empty {
+    padding: 55px 20px;
+    text-align: center;
+}
+
+.emptyIcon {
+    margin-bottom: 12px;
+    color: #007681;
+    font-size: 34px;
+}
+
+.empty h3 {
+    margin: 0 0 8px;
+    color: #003b5c;
+    font-size: 17px;
+}
+
+.empty p {
+    max-width: 430px;
+    margin: 0 auto 18px;
+    color: #71808b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(13, 35, 48, 0.55);
+}
+
+.receipt {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 30px;
+    background: #fff;
+    border-radius: 12px;
+}
+
+.close {
+    position: absolute;
+    top: 14px;
+    right: 17px;
+    color: #71808b;
+    background: none;
+    border: 0;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.receiptHeader {
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+.receiptHeader h2 {
+    margin: 8px 0 5px;
+    color: #003b5c;
+    font-size: 22px;
+}
+
+.receiptHeader p {
+    margin: 0;
+    color: #71808b;
+    font-size: 12px;
+}
+
+.receiptAmount {
+    padding: 20px;
+    margin-bottom: 20px;
+    background: #f2f8f8;
+    border-radius: 9px;
+    text-align: center;
+}
+
+.receiptAmount span,
+.receiptAmount strong {
+    display: block;
+}
+
+.receiptAmount span {
+    margin-bottom: 7px;
+    color: #71808b;
+    font-size: 12px;
+}
+
+.receiptAmount strong {
+    color: #003b5c;
+    font-size: 27px;
+}
+
+.receiptDetails > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 12px 0;
+    border-bottom: 1px solid #edf0f2;
+    font-size: 12px;
+}
+
+.receiptDetails span {
+    color: #71808b;
+}
+
+.receiptDetails strong {
+    color: #344b5a;
+    text-align: right;
+}
+
+.receiptNote {
+    margin: 20px 0 0;
+    color: #71808b;
+    font-size: 11px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.receiptActions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.printButton,
+.secondaryButton {
+    min-height: 42px;
+    padding: 0 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.printButton {
+    flex: 1;
+    color: #fff;
+    background: #007681;
+    border: 1px solid #007681;
+}
+
+.secondaryButton {
+    color: #425563;
+    background: #fff;
+    border: 1px solid #dce4e9;
+}
+
+@media (max-width: 750px) {
+    .page {
+        padding: 20px;
+    }
+
+    .filters {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .filters input {
+        grid-column: 1 / -1;
+    }
+
+    .filters button {
+        justify-self: end;
+    }
+}
+
+@media (max-width: 480px) {
+    .summary {
+        grid-template-columns: 1fr;
+    }
+
+    .sectionHeader {
+        align-items: flex-start;
+    }
+
+    .filters {
+        grid-template-columns: 1fr;
+    }
+
+    .filters input {
+        grid-column: 1;
+    }
+
+    .filters button {
+        justify-self: end;
+    }
+
+    .receipt {
+        padding: 24px 18px;
+    }
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    .receipt,
+    .receipt * {
+        visibility: visible;
+    }
+
+    .overlay {
+        position: absolute;
+        inset: 0;
+        padding: 0;
+        background: #fff;
+    }
+
+    .receipt {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        max-width: none;
+        max-height: none;
+        overflow: visible;
+        border: 0;
+        box-shadow: none;
+    }
+
+    .close,
+    .receiptActions {
+        display: none;
+    }
+}

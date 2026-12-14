@@ -1,0 +1,364 @@
+
+.page {
+    max-width: 1250px;
+    margin: 0 auto;
+    padding: 28px;
+    color: #243746;
+}
+
+.backLink {
+    color: #007681;
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.header {
+    margin: 27px 0;
+}
+
+.eyebrow {
+    color: #007681;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+}
+
+.header h1 {
+    margin: 7px 0;
+    color: #003b5c;
+    font-size: 30px;
+    font-weight: 750;
+}
+
+.header p,
+.cardDescription {
+    margin: 0;
+    color: #788791;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    align-items: start;
+    gap: 22px;
+}
+
+.main {
+    min-width: 0;
+}
+
+.steps {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    margin-bottom: 18px;
+    color: #94a0a8;
+    font-size: 12px;
+}
+
+.steps span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.steps b {
+    display: grid;
+    width: 25px;
+    height: 25px;
+    place-items: center;
+    border-radius: 50%;
+    background: #edf0f2;
+    font-size: 11px;
+}
+
+.steps .currentStep {
+    color: #007681;
+    font-weight: 700;
+}
+
+.steps .currentStep b,
+.steps .completedStep b {
+    background: #007681;
+    color: white;
+}
+
+.card,
+.sideCard {
+    padding: 27px;
+    border: 1px solid #e5eaee;
+    border-radius: 14px;
+    background: white;
+}
+
+.card h2 {
+    margin: 0 0 7px;
+    color: #003b5c;
+    font-size: 21px;
+    font-weight: 750;
+}
+
+.cardDescription {
+    margin-bottom: 24px;
+}
+
+.card label {
+    display: block;
+    margin: 19px 0 8px;
+    color: #344d5d;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.card input,
+.card select,
+.card textarea {
+    width: 100%;
+    min-height: 45px;
+    padding: 11px 13px;
+    border: 1px solid #dce4e9;
+    border-radius: 8px;
+    outline: none;
+    background: white;
+    color: #243746;
+    font: inherit;
+    font-size: 13px;
+}
+
+.card textarea {
+    resize: vertical;
+}
+
+.card input:focus,
+.card select:focus,
+.card textarea:focus {
+    border-color: #007681;
+    box-shadow: 0 0 0 3px #00768116;
+}
+
+.amountField {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    border: 1px solid #dce4e9;
+    border-radius: 8px;
+}
+
+.amountField:focus-within {
+    border-color: #007681;
+    box-shadow: 0 0 0 3px #00768116;
+}
+
+.amountField span {
+    padding: 0 13px;
+    color: #007681;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.amountField input {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none !important;
+}
+
+.fieldHint {
+    display: block;
+    margin-top: 7px;
+    color: #87939b;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.optional {
+    color: #929da5;
+    font-weight: 400;
+}
+
+.primaryButton,
+.secondaryButton {
+    display: flex;
+    width: 100%;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 22px;
+    padding: 12px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+
+.primaryButton {
+    background: #007681;
+    color: white;
+}
+
+.primaryButton:hover {
+    background: #00636c;
+}
+
+.secondaryButton {
+    margin-top: 10px;
+    border-color: #dce4e9;
+    background: white;
+    color: #526572;
+}
+
+.secondaryButton:hover {
+    background: #f5f8f9;
+}
+
+.error {
+    margin: 14px 0 0;
+    color: #b42318;
+    font-size: 12px;
+}
+
+.reviewList {
+    display: grid;
+    gap: 0;
+    margin: 20px 0;
+}
+
+.reviewList > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 13px 0;
+    border-bottom: 1px solid #edf0f2;
+    font-size: 13px;
+}
+
+.reviewList span {
+    color: #788791;
+}
+
+.reviewList strong {
+    color: #344d5d;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.demoNotice {
+    margin-top: 20px;
+    padding: 15px;
+    border: 1px solid #f0d7a6;
+    border-radius: 9px;
+    background: #fff9ed;
+    color: #79551b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.demoNotice p {
+    margin: 5px 0 0;
+}
+
+.successIcon {
+    display: grid;
+    width: 55px;
+    height: 55px;
+    margin-bottom: 17px;
+    place-items: center;
+    border-radius: 50%;
+    background: #e8f5ee;
+    color: #218653;
+    font-size: 29px;
+    font-weight: 700;
+}
+
+.successLabel {
+    color: #a36a16;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.successAmount {
+    margin: 20px 0;
+    color: #003b5c;
+    font-size: 30px;
+    font-weight: 800;
+}
+
+.sideCard {
+    margin-top: 0;
+}
+
+.sideIcon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 18px;
+    place-items: center;
+    border-radius: 12px;
+    background: #eaf3f4;
+    color: #007681;
+    font-size: 26px;
+}
+
+.sideCard h3 {
+    margin: 0 0 9px;
+    color: #003b5c;
+    font-size: 17px;
+}
+
+.sideCard p {
+    margin: 0;
+    color: #7b8992;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.sideCard > strong {
+    color: #344d5d;
+    font-size: 13px;
+}
+
+.sideDivider {
+    height: 1px;
+    margin: 20px 0;
+    background: #e9edef;
+}
+
+@media (max-width: 850px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    .sideCard {
+        display: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .page {
+        padding: 18px;
+    }
+
+    .header h1 {
+        font-size: 26px;
+    }
+
+    .card {
+        padding: 20px;
+    }
+
+    .steps {
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .reviewList > div {
+        gap: 10px;
+    }
+}
