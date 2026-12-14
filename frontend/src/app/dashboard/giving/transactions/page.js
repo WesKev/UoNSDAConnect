@@ -3,8 +3,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const API = "/backend-api/v1";
+const PENDING_CONTRIBUTION_KEY = "uonsda_pending_contribution";
 
 const CATEGORY_LABELS = {
     TITHE: "Tithe",
@@ -105,6 +107,7 @@ function statusStyle(status) {
 }
 
 export default function TransactionsPage() {
+    const router = useRouter();
     const [transactions, setTransactions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -192,6 +195,24 @@ export default function TransactionsPage() {
         };
     }, [refreshTransactions]);
 
+
+    useEffect(() => {
+        const pendingReference = sessionStorage.getItem(PENDING_CONTRIBUTION_KEY);
+        if (!pendingReference) return;
+
+        const contribution = transactions.find(
+            (item) => item.reference === pendingReference
+        );
+
+        if (!contribution) return;
+
+        if (contribution.status === "PAID") {
+            sessionStorage.removeItem(PENDING_CONTRIBUTION_KEY);
+            router.replace("/dashboard/giving/give");
+        } else if (["FAILED", "CANCELLED"].includes(contribution.status)) {
+            sessionStorage.removeItem(PENDING_CONTRIBUTION_KEY);
+        }
+    }, [transactions, router]);
     const hasPendingTransactions = transactions.some((item) =>
         ["PENDING", "VERIFYING"].includes(item.status)
     );
@@ -659,3 +680,4 @@ export default function TransactionsPage() {
         </main>
     );
 }
+

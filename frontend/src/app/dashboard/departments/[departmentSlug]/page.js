@@ -1,685 +1,1047 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useDashboard } from "../../dashboard-context";
-import styles from "./page.module.css";
+import {
+    departmentAPI,
+    departmentList,
+} from "../department-api";
 
-const DEPARTMENTS = {
-    "prayer-and-fellowship": {
-        name: "Prayer and Fellowship",
-        description: "Coordinates prayer initiatives, encourages fellowship and supports spiritual growth across the church.",
-    },
-    music: {
-        name: "Music Department",
-        description: "Coordinates music activities, worship teams and musical development across the church.",
-    },
-    evangelism: {
-        name: "Evangelism Department",
-        description: "Coordinates outreach, evangelism, Bible studies and community engagement.",
-    },
-    communication: {
-        name: "Communication Department",
-        description: "Supports church communication, media, publicity and digital engagement.",
-    },
-    welfare: {
-        name: "Welfare Department",
-        description: "Coordinates member care, welfare initiatives and practical support.",
-    },
-    "sabbath-school": {
-        name: "Sabbath School Department",
-        description: "Supports Bible study, Sabbath School programmes and spiritual growth.",
-    },
-    youth: {
-        name: "Youth Department",
-        description: "Coordinates youth-focused programmes, development and participation.",
-    },
-};
-
-const CAMPUSES = [
-    "Chiromo",
-    "Kenya Science",
-    "Kikuyu",
-    "Lower Kabete",
-    "Main",
-    "Medical School",
-    "Parklands",
-    "PUEA",
-    "Upper Kabete",
+const TABS = [
+    { id: "overview", label: "Overview", icon: "bi-grid" },
+    { id: "leadership", label: "Leadership", icon: "bi-people" },
+    { id: "programmes", label: "Programmes", icon: "bi-calendar-event" },
+    { id: "announcements", label: "Announcements", icon: "bi-megaphone" },
+    { id: "suggestions", label: "Suggestions & Recommendations", icon: "bi-lightbulb" },
 ];
 
-const CONTENT_PREFIX = "uonsda-department-management-";
-const SUGGESTION_PREFIX = "uonsda-department-suggestions-";
+function objectId(value) {
+    if (value && typeof value === "object") return value.id;
+    return value;
+}
 
-const normalise = value => String(value || "").toLowerCase()
-    .replace(/ department$/, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+function departmentIdOf(item) {
+    return objectId(
+        item?.department_unit?.department ??
+        item?.department_unit?.department_id ??
+        item?.department ??
+        item?.department_id
+    );
+}
 
-const departmentName = item =>
-    item.department_name || item.department?.name ||
-    item.department?.title || "";
+function unitIdOf(item) {
+    return objectId(item?.department_unit);
+}
 
-const campusName = item =>
-    item.campus_name || item.campus?.name ||
-    (typeof item.campus === "string" ? item.campus : "") ||
-    item.department_unit?.campus_name || "";
+function scopeOf(unit) {
+    return unit?.scope || "CAMPUS";
+}
 
-function active(item) {
-    if (item.is_current === false || item.is_active === false) return false;
-    if (["ENDED", "EXPIRED", "INACTIVE", "REVOKED"].includes(
-        String(item.status || "").toUpperCase()
-    )) return false;
+function roleLabel(role) {
+    const labels = {
+        HEAD: "Head",
+        ASSISTANT: "Assistant",
+        ELDER_IN_CHARGE: "Elder in Charge",
+    };
 
-    if (item.ends_on) {
-        const end = new Date(`${item.ends_on}T00:00:00`);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        if (!Number.isNaN(end.getTime()) && end < today) return false;
+    return labels[role] || String(role || "").replaceAll("_", " ");
+}
+
+function personName(person) {
+    if (!person) return "Department leader";
+
+    if (typeof person === "string") return person;
+
+    return (
+        person.full_name ||
+        person.name ||
+        person.user?.full_name ||
+        person.user?.name ||
+        person.user?.username ||
+        person.username ||
+        person.email ||
+        "Department leader"
+    );
+}
+
+function personPhoto(person) {
+    if (!person || typeof person !== "object") return null;
+
+    return (
+        person.photo ||
+        person.profile_photo ||
+        person.profile_picture ||
+        person.user?.photo ||
+        person.user?.profile_photo ||
+        null
+    );
+}
+
+function appointmentPerson(appointment) {
+    return appointment?.user || appointment?.member || appointment?.person;
+}
+
+function campusLabel(unit) {
+    return (
+        unit?.campus_name ||
+        unit?.campus?.name ||
+        unit?.campus?.campus_name ||
+        (typeof unit?.campus === "string" ? unit.campus : null) ||
+        (scopeOf(unit) === "OVERALL" ? "Overall Church" : "Campus")
+    );
+}
+
+function formatDate(value) {
+    if (!value) return "";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "";
+
+    return date.toLocaleDateString("en-KE", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+    });
+}
+
+function isCurrentAppointment(appointment) {
+    if (appointment?.is_active === false) return false;
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (appointment?.starts_on && appointment.starts_on > today) {
+        return false;
+    }
+
+    if (appointment?.ends_on && appointment.ends_on < today) {
+        return false;
     }
 
     return true;
 }
 
-function scopeOf(item) {
-    const value = String(
-        item.scope || item.department_scope ||
-        item.unit_scope || item.department_unit?.scope || ""
-    ).toUpperCase();
-
-    if (value.includes("OVERALL")) return "OVERALL";
-    if (value.includes("CAMPUS")) return "CAMPUS";
-    return campusName(item) ? "CAMPUS" : "OVERALL";
-}
-
-function roleLabel(item) {
-    return item.role_name || String(item.role || "Department leader")
-        .replaceAll("_", " ").toLowerCase()
-        .replace(/\b\w/g, letter => letter.toUpperCase());
-}
-
-function leaderName(item) {
-    return item.member_label || item.member_name ||
-        item.member?.full_name || item.member?.name ||
-        [item.member?.first_name, item.member?.last_name]
-            .filter(Boolean).join(" ") ||
-        "Department leader";
-}
-
-function personName(item) {
-    return item.addedBy || item.author || item.created_by_name ||
-        item.created_by?.full_name || item.created_by?.name ||
-        "Author not recorded";
-}
-
-function personPhoto(item) {
-    return item.addedByPhoto || item.authorPhoto ||
-        item.profile_photo || item.created_by?.profile_photo ||
-        item.created_by?.photo || "";
-}
-
-function read(key, fallback) {
-    try {
-        const saved = localStorage.getItem(key);
-        return saved ? JSON.parse(saved) : fallback;
-    } catch {
-        return fallback;
-    }
-}
-
-function SearchBox({ value, onChange, placeholder }) {
+function EmptyState({ icon, title, description }) {
     return (
-        <input
-            type="search"
-            value={value}
-            onChange={event => onChange(event.target.value)}
-            placeholder={placeholder}
-            aria-label={placeholder}
-            style={{
-                width: "100%",
-                maxWidth: 420,
-                padding: "11px 13px",
-                marginBottom: 18,
-                border: "1px solid #dce4e8",
-                borderRadius: 8,
-                fontSize: 13,
-                outlineColor: "#007681",
-            }}
-        />
-    );
-}
-
-function Author({ item }) {
-    const name = personName(item);
-    const photo = personPhoto(item);
-
-    return (
-        <div style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-            marginTop: 12,
-        }}>
-            {photo ? (
-                <img
-                    src={photo}
-                    alt=""
-                    width="34"
-                    height="34"
-                    style={{
-                        borderRadius: "50%",
-                        objectFit: "cover",
-                    }}
-                />
-            ) : (
-                <span style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: "50%",
-                    display: "grid",
-                    placeItems: "center",
-                    background: "#eaf3f5",
-                    color: "#007681",
-                    fontWeight: 700,
-                }}>
-                    {name.charAt(0).toUpperCase()}
-                </span>
-            )}
-            <span style={{ fontSize: 12, color: "#63727d" }}>
-                {name}
-            </span>
+        <div className="text-center py-5">
+            <i
+                className={`bi ${icon} fs-1 mb-3 d-block`}
+                style={{ color: "#8A9BA5" }}
+            />
+            <h6 className="fw-bold">{title}</h6>
+            <p className="text-muted small mb-0">{description}</p>
         </div>
     );
 }
 
-export default function DepartmentWorkspacePage() {
-    const router = useRouter();
-    const { departmentSlug: slug } = useParams();
-    const department = DEPARTMENTS[slug];
+export default function DepartmentPage() {
+    const params = useParams();
+    const dashboard = useDashboard();
+
+    const departmentId = params?.departmentSlug;
 
     const {
-        account,
-        profile,
         departmentAppointments = [],
         leadershipAppointments = [],
-    } = useDashboard();
+    } = dashboard || {};
 
-    const appointments = useMemo(() => {
-        const unique = new Map();
-
-        [...departmentAppointments, ...leadershipAppointments].forEach(item => {
-            const area = String(item.area || "").toUpperCase();
-
-            if (
-                !(area.includes("DEPARTMENT") || item.department || item.department_name) ||
-                !active(item) ||
-                normalise(departmentName(item)) !== slug
-            ) return;
-
-            const key = item.id || [
-                departmentName(item),
-                item.role,
-                scopeOf(item),
-                campusName(item),
-            ].join(":");
-
-            unique.set(key, item);
-        });
-
-        return [...unique.values()];
-    }, [departmentAppointments, leadershipAppointments, slug]);
-
-    const [activeTab, setActiveTab] = useState("Overview");
-    const [publicContent, setPublicContent] = useState([]);
+    const [department, setDepartment] = useState(null);
+    const [units, setUnits] = useState([]);
+    const [appointments, setAppointments] = useState([]);
+    const [programmes, setProgrammes] = useState([]);
+    const [announcements, setAnnouncements] = useState([]);
     const [suggestions, setSuggestions] = useState([]);
-    const [loaded, setLoaded] = useState(false);
-    const [programmeSearch, setProgrammeSearch] = useState("");
-    const [announcementSearch, setAnnouncementSearch] = useState("");
+
+    const [activeTab, setActiveTab] = useState("overview");
+    const [selectedUnit, setSelectedUnit] = useState("ALL");
+
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [notice, setNotice] = useState("");
+    const [formError, setFormError] = useState("");
+
     const [suggestionForm, setSuggestionForm] = useState({
         type: "SUGGESTION",
         subject: "",
         message: "",
     });
-    const [suggestionNotice, setSuggestionNotice] = useState("");
 
-    const tabs = [
-        "Overview",
-        "Leadership team",
-        "Programmes",
-        "Announcements",
-        "Suggestions & Recommendations",
-    ];
+    const loadDepartment = useCallback(async () => {
+        if (!departmentId) return;
 
-    useEffect(() => {
-        if (!department) return;
-
-        setLoaded(false);
-
-        const keys = [
-            `${CONTENT_PREFIX}${slug}-overall`,
-            ...CAMPUSES.map(campus =>
-                `${CONTENT_PREFIX}${slug}-campus-${normalise(campus)}`
-            ),
-        ];
-
-        setPublicContent(keys.map(key => read(key, {})));
-        setSuggestions(read(`${SUGGESTION_PREFIX}${slug}`, []));
-        setLoaded(true);
-    }, [slug, department]);
-
-    useEffect(() => {
-        if (!loaded || !department) return;
+        setLoading(true);
+        setError("");
 
         try {
-            localStorage.setItem(
-                `${SUGGESTION_PREFIX}${slug}`,
-                JSON.stringify(suggestions)
+            const [
+                departmentData,
+                unitData,
+                programmeData,
+                announcementData,
+                suggestionData,
+                appointmentData,
+            ] = await Promise.all([
+                departmentAPI.getDepartment(departmentId),
+                departmentAPI.getUnits({ department: departmentId }),
+                departmentAPI.getProgrammes({ department: departmentId }),
+                departmentAPI.getAnnouncements({ department: departmentId }),
+                departmentAPI.getSuggestions({ department: departmentId }),
+                departmentAPI.getAppointments({ department: departmentId }),
+            ]);
+
+            const loadedUnits = departmentList(unitData);
+            const loadedAppointments = departmentList(appointmentData);
+
+            setDepartment(departmentData);
+            setUnits(loadedUnits);
+            setAppointments(loadedAppointments);
+            setProgrammes(departmentList(programmeData));
+            setAnnouncements(departmentList(announcementData));
+            setSuggestions(departmentList(suggestionData));
+
+            if (
+                selectedUnit !== "ALL" &&
+                !loadedUnits.some(
+                    (unit) => String(unit.id) === String(selectedUnit)
+                )
+            ) {
+                setSelectedUnit("ALL");
+            }
+        } catch (err) {
+            setError(
+                err.message ||
+                "We could not load this department."
             );
-        } catch {}
-    }, [suggestions, loaded, slug, department]);
+        } finally {
+            setLoading(false);
+        }
+    }, [departmentId]);
 
-    const overview =
-        publicContent.find(item => item.overview?.trim())?.overview ||
-        department?.description || "";
+    useEffect(() => {
+        loadDepartment();
+    }, [loadDepartment]);
 
-    const programmes = publicContent.flatMap(item =>
-        item.programmes || []
+    const activeAppointments = useMemo(() => {
+        const combined = [
+            ...appointments,
+            ...departmentAppointments,
+        ];
+
+        const seen = new Set();
+
+        return combined.filter((appointment) => {
+            const unit = appointment.department_unit;
+
+            const belongsToDepartment =
+                String(departmentIdOf(appointment)) === String(departmentId) ||
+                (
+                    unit &&
+                    String(
+                        objectId(unit.department)
+                    ) === String(departmentId)
+                );
+
+            if (!belongsToDepartment || !isCurrentAppointment(appointment)) {
+                return false;
+            }
+
+            const key = appointment.id ??
+                `${appointment.user?.id}-${appointment.role}-${unitIdOf(appointment)}`;
+
+            if (seen.has(key)) return false;
+
+            seen.add(key);
+            return true;
+        });
+    }, [appointments, departmentAppointments, departmentId]);
+
+    const visibleUnits = useMemo(() => {
+        if (selectedUnit === "ALL") return units;
+
+        return units.filter(
+            (unit) => String(unit.id) === String(selectedUnit)
+        );
+    }, [units, selectedUnit]);
+
+    const visibleUnitIds = useMemo(
+        () => new Set(visibleUnits.map((unit) => String(unit.id))),
+        [visibleUnits]
     );
 
-    const announcements = publicContent.flatMap(item =>
-        item.announcements || []
+    const visibleAppointments = useMemo(
+        () =>
+            activeAppointments.filter((appointment) =>
+                visibleUnitIds.has(String(unitIdOf(appointment)))
+            ),
+        [activeAppointments, visibleUnitIds]
     );
 
-    const filteredProgrammes = programmes.filter(item =>
-        [
-            item.title,
-            item.description,
-            item.date,
-            item.venue,
-            personName(item),
-        ].join(" ").toLowerCase().includes(programmeSearch.toLowerCase())
+    const visibleProgrammes = useMemo(
+        () =>
+            programmes.filter((programme) =>
+                visibleUnitIds.has(String(unitIdOf(programme)))
+            ),
+        [programmes, visibleUnitIds]
     );
 
-    const filteredAnnouncements = announcements.filter(item =>
-        [
-            item.title,
-            item.message,
-            personName(item),
-        ].join(" ").toLowerCase().includes(announcementSearch.toLowerCase())
+    const visibleAnnouncements = useMemo(
+        () =>
+            announcements.filter((announcement) =>
+                visibleUnitIds.has(String(unitIdOf(announcement)))
+            ),
+        [announcements, visibleUnitIds]
     );
 
-    function submitSuggestion(event) {
+    const visibleSuggestions = useMemo(
+        () =>
+            suggestions.filter(
+                (suggestion) =>
+                    String(departmentIdOf(suggestion)) ===
+                    String(departmentId)
+            ),
+        [suggestions, departmentId]
+    );
+
+    const currentDepartmentName =
+        department?.name ||
+        department?.department_name ||
+        "Department";
+
+    async function submitSuggestion(event) {
         event.preventDefault();
 
-        if (!suggestionForm.subject.trim() || !suggestionForm.message.trim()) {
-            setSuggestionNotice("Please complete the subject and message fields.");
+        setFormError("");
+        setNotice("");
+
+        if (
+            !suggestionForm.subject.trim() ||
+            !suggestionForm.message.trim()
+        ) {
+            setFormError("Please complete both the subject and message.");
             return;
         }
 
-        const author =
-            profile?.full_name || profile?.name ||
-            account?.full_name || account?.name ||
-            "Department member";
+        setSubmitting(true);
 
-        const photo =
-            profile?.profile_photo_url || profile?.profile_photo ||
-            profile?.photo_url || profile?.photo ||
-            account?.profile_photo_url || account?.avatar_url || "";
+        try {
+            await departmentAPI.createSuggestion({
+                department: Number(departmentId),
+                type: suggestionForm.type,
+                subject: suggestionForm.subject.trim(),
+                message: suggestionForm.message.trim(),
+            });
 
-        setSuggestions(items => [{
-            id: crypto.randomUUID(),
-            ...suggestionForm,
-            subject: suggestionForm.subject.trim(),
-            message: suggestionForm.message.trim(),
-            submittedBy: author,
-            submittedByPhoto: photo,
-            submittedAt: new Date().toISOString(),
-            status: "PENDING",
-            response: "",
-        }, ...items]);
+            setSuggestionForm({
+                type: "SUGGESTION",
+                subject: "",
+                message: "",
+            });
 
-        setSuggestionForm({
-            type: "SUGGESTION",
-            subject: "",
-            message: "",
-        });
+            setNotice("Your submission has been received successfully.");
 
-        setSuggestionNotice(
-            "Your submission has been saved in this browser preview."
+            const updated = await departmentAPI.getSuggestions({
+                department: departmentId,
+            });
+
+            setSuggestions(departmentList(updated));
+        } catch (err) {
+            setFormError(
+                err.message || "Your submission could not be sent."
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    if (loading) {
+        return (
+            <main className="container py-5 text-center">
+                <div
+                    className="spinner-border"
+                    style={{ color: "#007681" }}
+                />
+                <p className="text-muted mt-3">
+                    Loading department...
+                </p>
+            </main>
         );
     }
 
-    if (!department) {
+    if (error || !department) {
         return (
-            <main className={styles.page}>
-                <section className={styles.mainPanel}>
-                    <h2>Department not found</h2>
-                    <button
-                        className={styles.primaryButton}
-                        onClick={() => router.push("/dashboard/departments")}
-                    >
-                        Back to departments
-                    </button>
-                </section>
+            <main className="container py-5">
+                <div className="alert alert-danger">
+                    {error || "Department not found."}
+                </div>
+
+                <Link
+                    href="/dashboard/departments"
+                    className="btn btn-outline-primary"
+                >
+                    <i className="bi bi-arrow-left me-2" />
+                    Back to Departments
+                </Link>
             </main>
         );
     }
 
     return (
-        <main className={styles.page}>
-            <button
-                className={styles.backButton}
-                onClick={() => router.push("/dashboard/departments")}
+        <main className="container-fluid px-3 px-lg-4 py-4">
+            <div className="mb-3">
+                <Link
+                    href="/dashboard/departments"
+                    className="text-decoration-none small"
+                    style={{ color: "#007681" }}
+                >
+                    <i className="bi bi-arrow-left me-2" />
+                    All Departments
+                </Link>
+            </div>
+
+            <section
+                className="rounded-4 p-4 p-lg-5 mb-4"
+                style={{
+                    background:
+                        "linear-gradient(120deg, #003B5C 0%, #007681 100%)",
+                    color: "#FFFFFF",
+                }}
             >
-                ← Back to department directory
-            </button>
+                <div className="row align-items-center g-4">
+                    <div className="col-lg-8">
+                        <span
+                            className="badge rounded-pill mb-3"
+                            style={{
+                                backgroundColor: "rgba(255,255,255,.16)",
+                                color: "#FFFFFF",
+                            }}
+                        >
+                            UoNSDA CONNECT
+                        </span>
 
-            <header className={styles.header}>
-                <div>
-                    <span className={styles.eyebrow}>UoNSDA DEPARTMENTS</span>
-                    <h1>{department.name}</h1>
-                    <p>{department.description}</p>
+                        <h1 className="fw-bold mb-3">
+                            {currentDepartmentName}
+                        </h1>
+
+                        <p
+                            className="mb-0"
+                            style={{
+                                maxWidth: "700px",
+                                lineHeight: 1.8,
+                                opacity: 0.9,
+                            }}
+                        >
+                            {department.description ||
+                                "Discover the people, programmes and activities of this department."}
+                        </p>
+                    </div>
+
+                    <div className="col-lg-4 text-lg-end">
+                        <div
+                            className="d-inline-block rounded-3 px-4 py-3 text-start"
+                            style={{
+                                backgroundColor: "rgba(255,255,255,.12)",
+                            }}
+                        >
+                            <div className="small opacity-75">
+                                Department units
+                            </div>
+                            <div className="fs-2 fw-bold">
+                                {units.length}
+                            </div>
+                        </div>
+                    </div>
                 </div>
-            </header>
+            </section>
 
-            <div className={styles.workspace}>
-                <aside className={styles.sidebar}>
-                    <span className={styles.sidebarLabel}>DEPARTMENT</span>
-                    <nav className={styles.navigation}>
-                        {tabs.map(tab => (
-                            <button
-                                key={tab}
-                                className={
-                                    activeTab === tab
-                                        ? styles.activeTab
-                                        : styles.tab
-                                }
-                                onClick={() => setActiveTab(tab)}
-                            >
-                                {tab}
-                            </button>
-                        ))}
-                    </nav>
-                </aside>
+            <div className="d-flex flex-wrap gap-2 mb-4">
+                {TABS.map((tab) => (
+                    <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveTab(tab.id)}
+                        className="btn btn-sm rounded-pill px-3 py-2"
+                        style={{
+                            backgroundColor:
+                                activeTab === tab.id
+                                    ? "#003B5C"
+                                    : "#F0F4F6",
+                            color:
+                                activeTab === tab.id
+                                    ? "#FFFFFF"
+                                    : "#52636D",
+                            border: "none",
+                        }}
+                    >
+                        <i className={`bi ${tab.icon} me-2`} />
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
 
-                <section className={styles.mainPanel}>
-                    {!loaded ? (
-                        <p>Loading department information...</p>
-                    ) : (
-                        <>
-                            {activeTab === "Overview" && (
-                                <section className={styles.section}>
-                                    <div className={styles.sectionHeader}>
-                                        <div>
-                                            <span className={styles.eyebrow}>
-                                                ABOUT THIS DEPARTMENT
-                                            </span>
-                                            <h2>Overview</h2>
-                                        </div>
-                                    </div>
-                                    <p style={{
-                                        color: "#536571",
-                                        fontSize: 14,
-                                        lineHeight: 1.8,
-                                        whiteSpace: "pre-wrap",
-                                    }}>
-                                        {overview}
-                                    </p>
-                                </section>
-                            )}
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                <div>
+                    <h5 className="fw-bold mb-1">
+                        {TABS.find((tab) => tab.id === activeTab)?.label}
+                    </h5>
+                    <p className="text-muted small mb-0">
+                        Explore {currentDepartmentName}.
+                    </p>
+                </div>
 
-                            {activeTab === "Leadership team" && (
-                                <section className={styles.section}>
-                                    <div className={styles.sectionHeader}>
-                                        <div>
-                                            <span className={styles.eyebrow}>
-                                                PEOPLE WHO SERVE
-                                            </span>
-                                            <h2>Leadership team</h2>
-                                            <p>
-                                                Official department leadership
-                                                appointments.
-                                            </p>
-                                        </div>
-                                    </div>
+                {activeTab !== "suggestions" && units.length > 0 && (
+                    <div style={{ minWidth: "220px" }}>
+                        <select
+                            className="form-select form-select-sm"
+                            value={selectedUnit}
+                            onChange={(event) =>
+                                setSelectedUnit(event.target.value)
+                            }
+                        >
+                            <option value="ALL">
+                                Overall and all campuses
+                            </option>
 
-                                    {appointments.length ? (
-                                        <div className={styles.recordList}>
-                                            {appointments.map((item, index) => {
-                                                const name = leaderName(item);
-                                                const photo =
-                                                    item.profile_photo ||
-                                                    item.member?.profile_photo ||
-                                                    item.member?.photo;
+                            {units.map((unit) => (
+                                <option
+                                    key={unit.id}
+                                    value={unit.id}
+                                >
+                                    {scopeOf(unit) === "OVERALL"
+                                        ? "Overall Department"
+                                        : campusLabel(unit)}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                )}
+            </div>
 
-                                                return (
-                                                    <article
-                                                        className={styles.record}
-                                                        key={item.id || index}
+            {activeTab === "overview" && (
+                <div className="row g-3">
+                    <div className="col-12 col-md-4">
+                        <div className="card border-0 shadow-sm rounded-3 h-100">
+                            <div className="card-body p-4">
+                                <i className="bi bi-diagram-3 fs-3 mb-3 d-block"
+                                    style={{ color: "#007681" }}
+                                />
+                                <h3 className="fw-bold mb-1">
+                                    {visibleUnits.length}
+                                </h3>
+                                <p className="text-muted small mb-0">
+                                    Department units
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="col-12 col-md-4">
+                        <div className="card border-0 shadow-sm rounded-3 h-100">
+                            <div className="card-body p-4">
+                                <i className="bi bi-people fs-3 mb-3 d-block"
+                                    style={{ color: "#582C83" }}
+                                />
+                                <h3 className="fw-bold mb-1">
+                                    {visibleAppointments.length}
+                                </h3>
+                                <p className="text-muted small mb-0">
+                                    Leadership appointments
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="col-12 col-md-4">
+                        <div className="card border-0 shadow-sm rounded-3 h-100">
+                            <div className="card-body p-4">
+                                <i className="bi bi-calendar-event fs-3 mb-3 d-block"
+                                    style={{ color: "#D86018" }}
+                                />
+                                <h3 className="fw-bold mb-1">
+                                    {visibleProgrammes.length}
+                                </h3>
+                                <p className="text-muted small mb-0">
+                                    Programmes
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="col-12">
+                        <div className="card border-0 shadow-sm rounded-3">
+                            <div className="card-body p-4">
+                                <h5 className="fw-bold mb-3">
+                                    About this department
+                                </h5>
+
+                                <p className="text-muted mb-0"
+                                    style={{ lineHeight: 1.8 }}
+                                >
+                                    {department.description ||
+                                        "More information about this department will be provided by its leadership."}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="col-12">
+                        <div className="card border-0 shadow-sm rounded-3">
+                            <div className="card-body p-4">
+                                <h5 className="fw-bold mb-3">
+                                    Department units
+                                </h5>
+
+                                {visibleUnits.length === 0 ? (
+                                    <EmptyState
+                                        icon="bi-diagram-3"
+                                        title="No department units"
+                                        description="There are currently no active units to display."
+                                    />
+                                ) : (
+                                    <div className="row g-3">
+                                        {visibleUnits.map((unit) => (
+                                            <div
+                                                className="col-12 col-md-6 col-xl-4"
+                                                key={unit.id}
+                                            >
+                                                <div
+                                                    className="rounded-3 p-3 h-100"
+                                                    style={{
+                                                        backgroundColor: "#F5F8FA",
+                                                    }}
+                                                >
+                                                    <span className="badge mb-2"
+                                                        style={{
+                                                            backgroundColor:
+                                                                scopeOf(unit) === "OVERALL"
+                                                                    ? "#EDE8F5"
+                                                                    : "#E5F2F2",
+                                                            color:
+                                                                scopeOf(unit) === "OVERALL"
+                                                                    ? "#582C83"
+                                                                    : "#007681",
+                                                        }}
                                                     >
-                                                        <div style={{
-                                                            display: "flex",
-                                                            alignItems: "center",
-                                                            gap: 13,
-                                                        }}>
-                                                            {photo ? (
-                                                                <img
-                                                                    src={photo}
-                                                                    alt=""
-                                                                    width="48"
-                                                                    height="48"
-                                                                    style={{
-                                                                        borderRadius: "50%",
-                                                                        objectFit: "cover",
-                                                                    }}
-                                                                />
-                                                            ) : (
-                                                                <span style={{
-                                                                    width: 48,
-                                                                    height: 48,
-                                                                    borderRadius: "50%",
-                                                                    display: "grid",
-                                                                    placeItems: "center",
-                                                                    background: "#eaf3f5",
-                                                                    color: "#007681",
-                                                                    fontWeight: 700,
-                                                                }}>
-                                                                    {name.charAt(0).toUpperCase()}
-                                                                </span>
-                                                            )}
-                                                            <div>
-                                                                <strong>{name}</strong>
-                                                                <span>{roleLabel(item)}</span>
-                                                                <span>
-                                                                    {scopeOf(item) === "OVERALL"
-                                                                        ? "Overall department"
-                                                                        : `${campusName(item)} Campus`}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </article>
-                                                );
-                                            })}
-                                        </div>
-                                    ) : (
-                                        <div className={styles.emptyState}>
-                                            <h3>No leadership records available</h3>
-                                            <p>Department leadership appointments will appear here.</p>
-                                        </div>
-                                    )}
-                                </section>
-                            )}
+                                                        {scopeOf(unit) === "OVERALL"
+                                                            ? "Overall"
+                                                            : "Campus"}
+                                                    </span>
 
-                            {activeTab === "Programmes" && (
-                                <section className={styles.section}>
-                                    <div className={styles.sectionHeader}>
-                                        <div>
-                                            <span className={styles.eyebrow}>
-                                                DEPARTMENT ACTIVITIES
-                                            </span>
-                                            <h2>Programmes</h2>
-                                            <p>
-                                                Programmes and activities organised
-                                                by this department.
-                                            </p>
-                                        </div>
+                                                    <h6 className="fw-bold mb-1">
+                                                        {scopeOf(unit) === "OVERALL"
+                                                            ? "Overall Department"
+                                                            : campusLabel(unit)}
+                                                    </h6>
+
+                                                    <p className="small text-muted mb-0">
+                                                        {unit.description ||
+                                                            "Department unit"}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
-                                    <SearchBox
-                                        value={programmeSearch}
-                                        onChange={setProgrammeSearch}
-                                        placeholder="Search programmes..."
-                                    />
+            {activeTab === "leadership" && (
+                <div className="card border-0 shadow-sm rounded-3">
+                    <div className="card-body p-4">
+                        {visibleAppointments.length === 0 ? (
+                            <EmptyState
+                                icon="bi-people"
+                                title="No leadership appointments"
+                                description="There are currently no active appointments to display for this selection."
+                            />
+                        ) : (
+                            <div className="row g-3">
+                                {visibleAppointments.map((appointment, index) => {
+                                    const person = appointmentPerson(appointment);
+                                    const name = personName(person);
+                                    const photo = personPhoto(person);
+                                    const unit = units.find(
+                                        (item) =>
+                                            String(item.id) ===
+                                            String(unitIdOf(appointment))
+                                    );
 
-                                    {filteredProgrammes.length ? (
-                                        <div className={styles.recordList}>
-                                            {filteredProgrammes.map((item, index) => (
-                                                <article
-                                                    className={styles.record}
-                                                    key={item.id || index}
-                                                >
-                                                    <div>
-                                                        <strong>{item.title}</strong>
-                                                        {item.date && <span>{item.date}</span>}
-                                                        {item.venue && <span>{item.venue}</span>}
-                                                        {item.description && <p>{item.description}</p>}
-                                                        <Author item={item} />
-                                                    </div>
-                                                </article>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <div className={styles.emptyState}>
-                                            <h3>
-                                                {programmeSearch
-                                                    ? "No matching programmes"
-                                                    : "No programmes published yet"}
-                                            </h3>
-                                        </div>
-                                    )}
-                                </section>
-                            )}
-
-                            {activeTab === "Announcements" && (
-                                <section className={styles.section}>
-                                    <div className={styles.sectionHeader}>
-                                        <div>
-                                            <span className={styles.eyebrow}>
-                                                DEPARTMENT UPDATES
-                                            </span>
-                                            <h2>Announcements</h2>
-                                            <p>
-                                                Notices, volunteer opportunities,
-                                                recruitment and other updates.
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <SearchBox
-                                        value={announcementSearch}
-                                        onChange={setAnnouncementSearch}
-                                        placeholder="Search announcements..."
-                                    />
-
-                                    {filteredAnnouncements.length ? (
-                                        <div className={styles.recordList}>
-                                            {filteredAnnouncements.map((item, index) => (
-                                                <article
-                                                    className={styles.record}
-                                                    key={item.id || index}
-                                                >
-                                                    <div>
-                                                        <strong>{item.title}</strong>
-                                                        {item.createdAt && (
-                                                            <span>
-                                                                {new Date(item.createdAt).toLocaleDateString("en-KE")}
-                                                            </span>
-                                                        )}
-                                                        <p>{item.message}</p>
-                                                        <Author item={item} />
-                                                    </div>
-                                                </article>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <div className={styles.emptyState}>
-                                            <h3>
-                                                {announcementSearch
-                                                    ? "No matching announcements"
-                                                    : "No announcements yet"}
-                                            </h3>
-                                        </div>
-                                    )}
-                                </section>
-                            )}
-
-                            {activeTab === "Suggestions & Recommendations" && (
-                                <section className={styles.section}>
-                                    <div className={styles.sectionHeader}>
-                                        <div>
-                                            <span className={styles.eyebrow}>
-                                                YOUR VOICE MATTERS
-                                            </span>
-                                            <h2>Suggestions & Recommendations</h2>
-                                            <p>
-                                                Share an idea directly with this
-                                                department's leadership.
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <form
-                                        className={styles.form}
-                                        onSubmit={submitSuggestion}
-                                    >
-                                        <label>Submission type</label>
-                                        <select
-                                            value={suggestionForm.type}
-                                            onChange={event => setSuggestionForm(s => ({
-                                                ...s,
-                                                type: event.target.value,
-                                            }))}
+                                    return (
+                                        <div
+                                            className="col-12 col-md-6 col-xl-4"
+                                            key={appointment.id || index}
                                         >
-                                            <option value="SUGGESTION">Suggestion</option>
-                                            <option value="RECOMMENDATION">Recommendation</option>
-                                        </select>
+                                            <div className="border rounded-3 p-3 h-100">
+                                                <div className="d-flex align-items-center gap-3">
+                                                    {photo ? (
+                                                        <img
+                                                            src={photo}
+                                                            alt={name}
+                                                            className="rounded-circle"
+                                                            style={{
+                                                                width: "54px",
+                                                                height: "54px",
+                                                                objectFit: "cover",
+                                                            }}
+                                                        />
+                                                    ) : (
+                                                        <div
+                                                            className="rounded-circle d-flex align-items-center justify-content-center fw-bold"
+                                                            style={{
+                                                                width: "54px",
+                                                                height: "54px",
+                                                                flexShrink: 0,
+                                                                backgroundColor: "#E8F1F5",
+                                                                color: "#003B5C",
+                                                            }}
+                                                        >
+                                                            {name.slice(0, 1).toUpperCase()}
+                                                        </div>
+                                                    )}
 
-                                        <label>Subject</label>
-                                        <input
-                                            value={suggestionForm.subject}
-                                            maxLength={150}
-                                            required
-                                            onChange={event => setSuggestionForm(s => ({
-                                                ...s,
-                                                subject: event.target.value,
-                                            }))}
-                                        />
+                                                    <div className="min-w-0">
+                                                        <h6 className="fw-bold mb-1">
+                                                            {name}
+                                                        </h6>
 
-                                        <label>Your message</label>
-                                        <textarea
-                                            rows={5}
-                                            required
-                                            value={suggestionForm.message}
-                                            onChange={event => setSuggestionForm(s => ({
-                                                ...s,
-                                                message: event.target.value,
-                                            }))}
-                                        />
+                                                        <span
+                                                            className="badge"
+                                                            style={{
+                                                                backgroundColor: "#E8F1F5",
+                                                                color: "#003B5C",
+                                                            }}
+                                                        >
+                                                            {roleLabel(appointment.role)}
+                                                        </span>
+                                                    </div>
+                                                </div>
 
-                                        {suggestionNotice && (
-                                            <p role="status">{suggestionNotice}</p>
+                                                <hr />
+
+                                                <div className="small text-muted">
+                                                    <i className="bi bi-geo-alt me-2" />
+                                                    {unit
+                                                        ? campusLabel(unit)
+                                                        : "Department unit"}
+                                                </div>
+
+                                                {appointment.starts_on && (
+                                                    <div className="small text-muted mt-2">
+                                                        <i className="bi bi-calendar3 me-2" />
+                                                        Since {formatDate(appointment.starts_on)}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {activeTab === "programmes" && (
+                <div className="row g-3">
+                    {visibleProgrammes.length === 0 ? (
+                        <div className="col-12">
+                            <EmptyState
+                                icon="bi-calendar-event"
+                                title="No programmes available"
+                                description="Programmes published by this department will appear here."
+                            />
+                        </div>
+                    ) : (
+                        visibleProgrammes.map((programme) => (
+                            <div
+                                className="col-12 col-md-6 col-xl-4"
+                                key={programme.id}
+                            >
+                                <article className="card border-0 shadow-sm rounded-3 h-100">
+                                    <div className="card-body p-4">
+                                        <span className="badge mb-3"
+                                            style={{
+                                                backgroundColor: "#E5F2F2",
+                                                color: "#007681",
+                                            }}
+                                        >
+                                            Programme
+                                        </span>
+
+                                        <h5 className="fw-bold">
+                                            {programme.title || programme.name}
+                                        </h5>
+
+                                        <p className="text-muted small"
+                                            style={{ lineHeight: 1.7 }}
+                                        >
+                                            {programme.description ||
+                                                "No additional description provided."}
+                                        </p>
+
+                                        {(programme.starts_at || programme.start_date) && (
+                                            <div className="small text-muted mb-2">
+                                                <i className="bi bi-calendar3 me-2" />
+                                                {formatDate(
+                                                    programme.starts_at ||
+                                                    programme.start_date
+                                                )}
+                                            </div>
                                         )}
 
-                                        <button className={styles.primaryButton}>
-                                            Submit to department
-                                        </button>
-                                    </form>
-                                </section>
-                            )}
-                        </>
+                                        {(programme.location || programme.venue) && (
+                                            <div className="small text-muted">
+                                                <i className="bi bi-geo-alt me-2" />
+                                                {programme.location || programme.venue}
+                                            </div>
+                                        )}
+                                    </div>
+                                </article>
+                            </div>
+                        ))
                     )}
-                </section>
-            </div>
+                </div>
+            )}
+
+            {activeTab === "announcements" && (
+                <div className="d-flex flex-column gap-3">
+                    {visibleAnnouncements.length === 0 ? (
+                        <EmptyState
+                            icon="bi-megaphone"
+                            title="No announcements yet"
+                            description="New department announcements will appear here."
+                        />
+                    ) : (
+                        visibleAnnouncements.map((announcement) => (
+                            <article
+                                key={announcement.id}
+                                className="card border-0 shadow-sm rounded-3"
+                            >
+                                <div className="card-body p-4">
+                                    <div className="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                                        <h5 className="fw-bold mb-0">
+                                            {announcement.title}
+                                        </h5>
+
+                                        {announcement.created_at && (
+                                            <small className="text-muted">
+                                                {formatDate(announcement.created_at)}
+                                            </small>
+                                        )}
+                                    </div>
+
+                                    <p className="text-muted mb-0"
+                                        style={{ lineHeight: 1.8 }}
+                                    >
+                                        {announcement.content ||
+                                            announcement.message ||
+                                            announcement.body}
+                                    </p>
+                                </div>
+                            </article>
+                        ))
+                    )}
+                </div>
+            )}
+
+            {activeTab === "suggestions" && (
+                <div className="row g-4">
+                    <div className="col-12 col-lg-5">
+                        <div className="card border-0 shadow-sm rounded-3">
+                            <div className="card-body p-4">
+                                <h5 className="fw-bold mb-2">
+                                    Share your thoughts
+                                </h5>
+
+                                <p className="text-muted small mb-4">
+                                    Submit a suggestion or recommendation
+                                    to {currentDepartmentName}.
+                                </p>
+
+                                {notice && (
+                                    <div className="alert alert-success">
+                                        {notice}
+                                    </div>
+                                )}
+
+                                {formError && (
+                                    <div className="alert alert-danger">
+                                        {formError}
+                                    </div>
+                                )}
+
+                                <form onSubmit={submitSuggestion}>
+                                    <div className="mb-3">
+                                        <label className="form-label fw-semibold">
+                                            Submission type
+                                        </label>
+
+                                        <select
+                                            className="form-select"
+                                            value={suggestionForm.type}
+                                            onChange={(event) =>
+                                                setSuggestionForm((previous) => ({
+                                                    ...previous,
+                                                    type: event.target.value,
+                                                }))
+                                            }
+                                        >
+                                            <option value="SUGGESTION">
+                                                Suggestion
+                                            </option>
+                                            <option value="RECOMMENDATION">
+                                                Recommendation
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <div className="mb-3">
+                                        <label className="form-label fw-semibold">
+                                            Subject
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            className="form-control"
+                                            maxLength={200}
+                                            value={suggestionForm.subject}
+                                            onChange={(event) =>
+                                                setSuggestionForm((previous) => ({
+                                                    ...previous,
+                                                    subject: event.target.value,
+                                                }))
+                                            }
+                                            placeholder="What would you like to suggest?"
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="mb-3">
+                                        <label className="form-label fw-semibold">
+                                            Message
+                                        </label>
+
+                                        <textarea
+                                            className="form-control"
+                                            rows="5"
+                                            value={suggestionForm.message}
+                                            onChange={(event) =>
+                                                setSuggestionForm((previous) => ({
+                                                    ...previous,
+                                                    message: event.target.value,
+                                                }))
+                                            }
+                                            placeholder="Explain your suggestion or recommendation..."
+                                            required
+                                        />
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        className="btn w-100 fw-semibold"
+                                        disabled={submitting}
+                                        style={{
+                                            backgroundColor: "#D86018",
+                                            color: "#FFFFFF",
+                                        }}
+                                    >
+                                        {submitting ? (
+                                            <>
+                                                <span className="spinner-border spinner-border-sm me-2" />
+                                                Submitting...
+                                            </>
+                                        ) : (
+                                            <>
+                                                Submit
+                                                <i className="bi bi-send ms-2" />
+                                            </>
+                                        )}
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="col-12 col-lg-7">
+                        <div className="card border-0 shadow-sm rounded-3">
+                            <div className="card-body p-4">
+                                <h5 className="fw-bold mb-3">
+                                    Your department's suggestions
+                                </h5>
+
+                                {visibleSuggestions.length === 0 ? (
+                                    <EmptyState
+                                        icon="bi-lightbulb"
+                                        title="No submissions to display"
+                                        description="Suggestions and recommendations will appear here."
+                                    />
+                                ) : (
+                                    <div className="d-flex flex-column gap-3">
+                                        {visibleSuggestions.map((suggestion) => (
+                                            <div
+                                                key={suggestion.id}
+                                                className="border rounded-3 p-3"
+                                            >
+                                                <div className="d-flex justify-content-between flex-wrap gap-2 mb-2">
+                                                    <h6 className="fw-bold mb-0">
+                                                        {suggestion.subject}
+                                                    </h6>
+
+                                                    <span className="badge"
+                                                        style={{
+                                                            backgroundColor:
+                                                                suggestion.status === "RESOLVED"
+                                                                    ? "#E4F4E9"
+                                                                    : "#FFF1E8",
+                                                            color:
+                                                                suggestion.status === "RESOLVED"
+                                                                    ? "#287A45"
+                                                                    : "#B65A1C",
+                                                        }}
+                                                    >
+                                                        {suggestion.status || "SUBMITTED"}
+                                                    </span>
+                                                </div>
+
+                                                <p className="small text-muted mb-2">
+                                                    {suggestion.message}
+                                                </p>
+
+                                                <div className="small text-muted">
+                                                    {suggestion.type || "SUGGESTION"}
+                                                    {suggestion.submitted_at
+                                                        ? ` · ${formatDate(suggestion.submitted_at)}`
+                                                        : ""}
+                                                </div>
+
+                                                {suggestion.response && (
+                                                    <div className="mt-3 rounded-3 p-3"
+                                                        style={{
+                                                            backgroundColor: "#F0F6F8",
+                                                        }}
+                                                    >
+                                                        <strong className="small">
+                                                            Department response
+                                                        </strong>
+                                                        <p className="small mb-0 mt-1">
+                                                            {suggestion.response}
+                                                        </p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </main>
     );
 }

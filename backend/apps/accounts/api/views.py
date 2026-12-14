@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework import generics, permissions, status
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
@@ -15,6 +16,7 @@ from apps.accounts.models import (
     MemberProfile,
 )
 from apps.church.models import Campus, YearGroup
+from apps.accounts.services import withdraw_affiliation_application
 
 from .access import build_account_access
 from .serializers import (
@@ -285,31 +287,34 @@ class MyAffiliationApplicationDetailView(generics.RetrieveAPIView):
 
 
 class WithdrawApplicationView(APIView):
+
     def post(self, request, application_id):
+
         application = get_object_or_404(
             AffiliationApplication,
             id=application_id,
             profile__user=request.user,
         )
 
-        if application.status not in [
-            AffiliationApplication.Status.DRAFT,
-            AffiliationApplication.Status.SUBMITTED,
-        ]:
-            return Response(
-                {
-                    "detail": (
-                        "Only draft or submitted applications "
-                        "can be withdrawn."
-                    )
-                },
-                status=status.HTTP_400_BAD_REQUEST,
+        try:
+            application = withdraw_affiliation_application(
+                application=application,
             )
 
-        application.status = AffiliationApplication.Status.WITHDRAWN
-        application.save(update_fields=["status", "updated_at"])
+        except DjangoValidationError as exc:
+            raise DRFValidationError(
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else exc.messages,
+                code=status.HTTP_400_BAD_REQUEST,
+            )
 
-        return Response({
-            "message": "Application withdrawn.",
-            "application": ApplicationReadSerializer(application).data,
-        })
+        return Response(
+            {
+                "message": "Application withdrawn.",
+                "application": ApplicationReadSerializer(
+                    application
+                ).data,
+            },
+            status=status.HTTP_200_OK,
+        )

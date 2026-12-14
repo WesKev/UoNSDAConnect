@@ -1,299 +1,325 @@
-
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useDashboard } from "../dashboard-context";
-import styles from "./page.module.css";
+import { departmentAPI, departmentList } from "./department-api";
 
-const DEPARTMENTS = [
-    {
-        id: 1,
-        name: "Music Department",
-        description: "Coordinates music activities, worship teams and musical development across the church.",
-        slug: "music",
-    },
-    {
-        id: 2,
-        name: "Evangelism Department",
-        description: "Coordinates outreach, evangelism, Bible studies and community engagement.",
-        slug: "evangelism",
-    },
-    {
-        id: 3,
-        name: "Communication Department",
-        description: "Supports church communication, media, publicity and digital engagement.",
-        slug: "communication",
-    },
-    {
-        id: 4,
-        name: "Welfare Department",
-        description: "Coordinates member care, welfare initiatives and practical support.",
-        slug: "welfare",
-    },
-    {
-        id: 5,
-        name: "Sabbath School Department",
-        description: "Supports Bible study, Sabbath School programmes and spiritual growth.",
-        slug: "sabbath-school",
-    },
-    {
-        id: 6,
-        name: "Youth Department",
-        description: "Coordinates youth-focused programmes, development and participation.",
-        slug: "youth",
-    },
-    {
-        id: 7,
-        name: "Prayer and Fellowship",
-        description: "Coordinates prayer initiatives, encourages fellowship and supports spiritual growth across the church.",
-        slug: "prayer-and-fellowship",
-    },
-];
-
-function isAppointmentActive(item) {
-    if (item.is_current === false || item.is_active === false) {
-        return false;
-    }
-
-    const status = String(item.status || "").toUpperCase();
-
-    if (["ENDED", "EXPIRED", "INACTIVE", "REVOKED"].includes(status)) {
-        return false;
-    }
-
-    if (item.ends_on) {
-        const end = new Date(`${item.ends_on}T00:00:00`);
-        const today = new Date();
-
-        today.setHours(0, 0, 0, 0);
-
-        if (!Number.isNaN(end.getTime()) && end < today) {
-            return false;
-        }
-    }
-
-    return true;
+function getDepartmentName(department) {
+    return department?.name || department?.department_name || "Department";
 }
 
-function getDepartmentName(item) {
+function getInitials(name) {
+    return name
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((word) => word[0])
+        .join("")
+        .toUpperCase();
+}
+
+function getDescription(department) {
     return (
-        item.department_name ||
-        item.department?.name ||
-        item.department?.title ||
-        ""
+        department?.description ||
+        "Discover this department, its leadership, programmes and activities."
     );
 }
 
-function normalise(value = "") {
-    return String(value)
-        .toLowerCase()
-        .replace(/ department$/, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
-}
-
 export default function DepartmentsPage() {
-    const router = useRouter();
+    const dashboard = useDashboard();
 
     const {
         departmentAppointments = [],
         leadershipAppointments = [],
-    } = useDashboard();
+    } = dashboard || {};
 
-    const [activeTab, setActiveTab] = useState("directory");
+    const [departments, setDepartments] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
     const [search, setSearch] = useState("");
 
-    const managedDepartments = useMemo(() => {
-        const uniqueAppointments = new Map();
+    useEffect(() => {
+        let mounted = true;
 
-        [...departmentAppointments, ...leadershipAppointments].forEach(item => {
-            if (!isAppointmentActive(item)) return;
+        async function loadDepartments() {
+            setLoading(true);
+            setError("");
 
-            const area = String(item.area || "").toUpperCase();
+            try {
+                const response = await departmentAPI.getDepartments();
 
-            const isDepartmentAppointment =
-                area.includes("DEPARTMENT") ||
-                item.department ||
-                item.department_name;
+                if (mounted) {
+                    setDepartments(departmentList(response));
+                }
+            } catch (err) {
+                if (mounted) {
+                    setError(
+                        err.message ||
+                        "Unable to load departments. Please try again."
+                    );
+                }
+            } finally {
+                if (mounted) setLoading(false);
+            }
+        }
 
-            if (!isDepartmentAppointment) return;
+        loadDepartments();
 
-            const key = item.id ?? [
-                getDepartmentName(item),
-                item.role,
-                item.starts_on,
-            ].join(":");
+        return () => {
+            mounted = false;
+        };
+    }, []);
 
-            uniqueAppointments.set(key, item);
+    const appointments = useMemo(() => {
+        const combined = [
+            ...departmentAppointments,
+            ...leadershipAppointments,
+        ];
+
+        const seen = new Set();
+
+        return combined.filter((appointment) => {
+            const key =
+                appointment?.id ??
+                `${appointment?.role}-${appointment?.department_unit?.id}`;
+
+            if (seen.has(key)) return false;
+
+            seen.add(key);
+            return true;
         });
-
-        const departmentSlugs = new Set(
-            [...uniqueAppointments.values()]
-                .map(item => normalise(getDepartmentName(item)))
-                .filter(Boolean)
-        );
-
-        return DEPARTMENTS.filter(department =>
-            departmentSlugs.has(department.slug)
-        );
     }, [departmentAppointments, leadershipAppointments]);
 
     const filteredDepartments = useMemo(() => {
-        const query = search.trim().toLowerCase();
+        const term = search.trim().toLowerCase();
 
-        if (!query) return DEPARTMENTS;
+        if (!term) return departments;
 
-        return DEPARTMENTS.filter(department =>
-            department.name.toLowerCase().includes(query) ||
-            department.description.toLowerCase().includes(query)
-        );
-    }, [search]);
+        return departments.filter((department) => {
+            const name = getDepartmentName(department).toLowerCase();
+            const description = getDescription(department).toLowerCase();
 
-    function openDepartment(slug) {
-        router.push(`/dashboard/departments/${slug}`);
-    }
+            return (
+                name.includes(term) ||
+                description.includes(term)
+            );
+        });
+    }, [departments, search]);
 
-    function openDepartmentManagement(slug) {
-        router.push(`/dashboard/departments/management/${slug}`);
+    function getAppointmentCount(department) {
+        return appointments.filter((appointment) => {
+            const appointmentDepartment =
+                appointment?.department_unit?.department ??
+                appointment?.department ??
+                {};
+
+            const departmentId =
+                typeof appointmentDepartment === "object"
+                    ? appointmentDepartment.id
+                    : appointmentDepartment;
+
+            return String(departmentId) === String(department.id);
+        }).length;
     }
 
     return (
-        <main className={styles.page}>
-            <section className={styles.hero}>
-                <div>
-                    <span className={styles.eyebrow}>CHURCH LIFE</span>
-                    <h1>Departments</h1>
-                    <p>
-                        Explore the departments of UoNSDA, discover their work
-                        and find opportunities to participate and serve.
+        <main className="container-fluid px-3 px-lg-4 py-4">
+            <div className="mb-4">
+                <div className="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div>
+                        <span
+                            className="badge rounded-pill mb-2"
+                            style={{
+                                backgroundColor: "#E8F1F5",
+                                color: "#003B5C",
+                            }}
+                        >
+                            UoNSDA CONNECT
+                        </span>
+
+                        <h2
+                            className="fw-bold mb-2"
+                            style={{ color: "#003B5C" }}
+                        >
+                            Departments
+                        </h2>
+
+                        <p className="text-muted mb-0">
+                            Explore the departments serving our church
+                            community.
+                        </p>
+                    </div>
+
+                    <div
+                        className="rounded-3 px-3 py-2"
+                        style={{
+                            backgroundColor: "#F0F6F8",
+                            color: "#003B5C",
+                        }}
+                    >
+                        <strong>{departments.length}</strong>{" "}
+                        <span className="small">Departments</span>
+                    </div>
+                </div>
+            </div>
+
+            <div className="row mb-4">
+                <div className="col-12 col-md-7 col-lg-5">
+                    <div className="input-group">
+                        <span className="input-group-text bg-white">
+                            <i className="bi bi-search" />
+                        </span>
+
+                        <input
+                            type="search"
+                            className="form-control"
+                            placeholder="Search departments..."
+                            value={search}
+                            onChange={(event) =>
+                                setSearch(event.target.value)
+                            }
+                        />
+                    </div>
+                </div>
+            </div>
+
+            {loading && (
+                <div className="text-center py-5">
+                    <div
+                        className="spinner-border"
+                        role="status"
+                        style={{ color: "#007681" }}
+                    />
+                    <p className="text-muted mt-3 mb-0">
+                        Loading departments...
                     </p>
                 </div>
-            </section>
-
-            <nav className={styles.tabs}>
-                <button
-                    type="button"
-                    className={activeTab === "directory" ? styles.activeTab : ""}
-                    onClick={() => setActiveTab("directory")}
-                >
-                    Departments
-                </button>
-
-                {managedDepartments.length > 0 && (
-                    <button
-                        type="button"
-                        className={activeTab === "management" ? styles.activeTab : ""}
-                        onClick={() => setActiveTab("management")}
-                    >
-                        Department Management
-                    </button>
-                )}
-            </nav>
-
-            {activeTab === "directory" && (
-                <>
-                    <section className={styles.filters}>
-                        <div className={styles.searchBox}>
-                            <span>⌕</span>
-                            <input
-                                type="search"
-                                placeholder="Search departments..."
-                                value={search}
-                                onChange={event => setSearch(event.target.value)}
-                            />
-                        </div>
-                    </section>
-
-                    <div className={styles.resultsHeading}>
-                        <div>
-                            <h2>Explore departments</h2>
-                            <p>
-                                {filteredDepartments.length} departments
-                            </p>
-                        </div>
-                    </div>
-
-                    {filteredDepartments.length > 0 ? (
-                        <div className={styles.departmentGrid}>
-                            {filteredDepartments.map(department => (
-                                <article
-                                    className={styles.departmentCard}
-                                    key={department.id}
-                                >
-                                    <div className={styles.departmentTop}>
-                                        <span className={styles.departmentIcon}>
-                                            ✧
-                                        </span>
-                                    </div>
-
-                                    <h3>{department.name}</h3>
-                                    <p>{department.description}</p>
-
-                                    <button
-                                        type="button"
-                                        className={styles.viewButton}
-                                        onClick={() => openDepartment(department.slug)}
-                                    >
-                                        View department <span>→</span>
-                                    </button>
-                                </article>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className={styles.emptyState}>
-                            <h3>No departments found</h3>
-                            <p>Try another search term.</p>
-
-                            <button
-                                type="button"
-                                onClick={() => setSearch("")}
-                            >
-                                Clear search
-                            </button>
-                        </div>
-                    )}
-                </>
             )}
 
-            {activeTab === "management" && managedDepartments.length > 0 && (
-                <section className={styles.management}>
-                    <div className={styles.resultsHeading}>
-                        <div>
-                            <h2>Department Management</h2>
-                            <p>
-                                Open a department where you hold an active
-                                leadership appointment.
-                            </p>
-                        </div>
+            {!loading && error && (
+                <div className="alert alert-danger rounded-3">
+                    <strong>Unable to load departments.</strong>
+                    <p className="mb-2">{error}</p>
+
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger"
+                        onClick={() => window.location.reload()}
+                    >
+                        Try again
+                    </button>
+                </div>
+            )}
+
+            {!loading && !error && filteredDepartments.length === 0 && (
+                <div className="text-center py-5">
+                    <div className="mb-3 fs-1 text-muted">
+                        <i className="bi bi-diagram-3" />
                     </div>
 
-                    <div className={styles.managementList}>
-                        {managedDepartments.map(department => (
-                            <article
-                                className={styles.managementItem}
+                    <h5 className="fw-semibold">
+                        {search
+                            ? "No matching departments"
+                            : "No departments available"}
+                    </h5>
+
+                    <p className="text-muted mb-0">
+                        {search
+                            ? "Try a different search term."
+                            : "Departments will appear here once they have been created."}
+                    </p>
+                </div>
+            )}
+
+            {!loading && !error && filteredDepartments.length > 0 && (
+                <div className="row g-3">
+                    {filteredDepartments.map((department) => {
+                        const name = getDepartmentName(department);
+                        const appointmentCount =
+                            getAppointmentCount(department);
+
+                        return (
+                            <div
+                                className="col-12 col-md-6 col-xl-4"
                                 key={department.id}
                             >
-                                <div>
-                                    <strong>{department.name}</strong>
-                                    <p>
-                                        Open your department responsibilities
-                                        and management tools.
-                                    </p>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        openDepartmentManagement(department.slug)
-                                    }
+                                <article
+                                    className="card h-100 border-0 shadow-sm"
+                                    style={{
+                                        borderRadius: "14px",
+                                        transition: "transform 0.2s ease",
+                                    }}
                                 >
-                                    Manage department →
-                                </button>
-                            </article>
-                        ))}
-                    </div>
-                </section>
+                                    <div className="card-body p-4 d-flex flex-column">
+                                        <div className="d-flex align-items-center gap-3 mb-3">
+                                            <div
+                                                className="rounded-3 d-flex align-items-center justify-content-center fw-bold"
+                                                style={{
+                                                    width: "52px",
+                                                    height: "52px",
+                                                    flexShrink: 0,
+                                                    backgroundColor: "#E8F1F5",
+                                                    color: "#003B5C",
+                                                    fontSize: "17px",
+                                                }}
+                                            >
+                                                {getInitials(name)}
+                                            </div>
+
+                                            <div className="min-w-0">
+                                                <h5
+                                                    className="fw-bold mb-1"
+                                                    style={{
+                                                        color: "#003B5C",
+                                                    }}
+                                                >
+                                                    {name}
+                                                </h5>
+
+                                                <small className="text-muted">
+                                                    Church department
+                                                </small>
+                                            </div>
+                                        </div>
+
+                                        <p
+                                            className="text-muted small mb-3"
+                                            style={{
+                                                lineHeight: 1.7,
+                                                flexGrow: 1,
+                                            }}
+                                        >
+                                            {getDescription(department)}
+                                        </p>
+
+                                        <div className="d-flex justify-content-between align-items-center mb-3">
+                                            <small className="text-muted">
+                                                <i className="bi bi-people me-1" />
+                                                {appointmentCount > 0
+                                                    ? `${appointmentCount} appointment${appointmentCount === 1 ? "" : "s"} associated with your account`
+                                                    : "Department information"}
+                                            </small>
+                                        </div>
+
+                                        <Link
+                                            href={`/dashboard/departments/${department.id}`}
+                                            className="btn w-100 fw-semibold"
+                                            style={{
+                                                backgroundColor: "#003B5C",
+                                                color: "#FFFFFF",
+                                                borderRadius: "8px",
+                                            }}
+                                        >
+                                            Explore Department
+                                            <i className="bi bi-arrow-right ms-2" />
+                                        </Link>
+                                    </div>
+                                </article>
+                            </div>
+                        );
+                    })}
+                </div>
             )}
         </main>
     );

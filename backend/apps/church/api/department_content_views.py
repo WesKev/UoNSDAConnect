@@ -19,7 +19,6 @@ from apps.church.department_content_permissions import (
     can_manage_department_unit,
     can_access_department_chat,
     can_respond_to_department_suggestions,
-    is_staff_user,
 )
 
 from .department_content_serializers import (
@@ -84,6 +83,9 @@ class DepartmentProgrammeListCreateView(generics.ListCreateAPIView):
             "department_unit__department",
             "department_unit__campus",
             "created_by__member_profile",
+        ).filter(
+            department_unit__is_active=True,
+            department_unit__department__is_active=True,
         )
 
         unit_id = self.request.query_params.get("department_unit")
@@ -101,6 +103,7 @@ class DepartmentProgrammeListCreateView(generics.ListCreateAPIView):
 
     def create(self, request, *args, **kwargs):
         unit_id = request.data.get("department_unit")
+
         if not unit_id:
             raise ValidationError({
                 "department_unit": "This field is required."
@@ -131,27 +134,28 @@ class DepartmentProgrammeDetailView(generics.RetrieveUpdateDestroyAPIView):
         "department_unit__department",
         "department_unit__campus",
         "created_by__member_profile",
+    ).filter(
+        department_unit__is_active=True,
+        department_unit__department__is_active=True,
     )
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
-    def perform_update(self, serializer):
-        require_unit_manager(
-            self.request.user,
-            self.get_object().department_unit,
-        )
-        serializer.save(updated_by=self.request.user)
-
     def update(self, request, *args, **kwargs):
+        programme = self.get_object()
         require_unit_manager(
             request.user,
-            self.get_object().department_unit,
+            programme.department_unit,
         )
         return super().update(request, *args, **kwargs)
 
+    def perform_update(self, serializer):
+        serializer.save(updated_by=self.request.user)
+
     def destroy(self, request, *args, **kwargs):
+        programme = self.get_object()
         require_unit_manager(
             request.user,
-            self.get_object().department_unit,
+            programme.department_unit,
         )
         return super().destroy(request, *args, **kwargs)
 
@@ -166,6 +170,9 @@ class DepartmentAnnouncementListCreateView(generics.ListCreateAPIView):
             "department_unit__department",
             "department_unit__campus",
             "created_by__member_profile",
+        ).filter(
+            department_unit__is_active=True,
+            department_unit__department__is_active=True,
         )
 
         unit_id = self.request.query_params.get("department_unit")
@@ -183,6 +190,7 @@ class DepartmentAnnouncementListCreateView(generics.ListCreateAPIView):
 
     def create(self, request, *args, **kwargs):
         unit_id = request.data.get("department_unit")
+
         if not unit_id:
             raise ValidationError({
                 "department_unit": "This field is required."
@@ -215,13 +223,17 @@ class DepartmentAnnouncementDetailView(
         "department_unit__department",
         "department_unit__campus",
         "created_by__member_profile",
+    ).filter(
+        department_unit__is_active=True,
+        department_unit__department__is_active=True,
     )
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
     def update(self, request, *args, **kwargs):
+        announcement = self.get_object()
         require_unit_manager(
             request.user,
-            self.get_object().department_unit,
+            announcement.department_unit,
         )
         return super().update(request, *args, **kwargs)
 
@@ -229,9 +241,10 @@ class DepartmentAnnouncementDetailView(
         serializer.save(updated_by=self.request.user)
 
     def destroy(self, request, *args, **kwargs):
+        announcement = self.get_object()
         require_unit_manager(
             request.user,
-            self.get_object().department_unit,
+            announcement.department_unit,
         )
         return super().destroy(request, *args, **kwargs)
 
@@ -246,19 +259,22 @@ class DepartmentSuggestionListCreateView(generics.ListCreateAPIView):
             "department",
             "submitted_by__member_profile",
             "responded_by__member_profile",
+        ).filter(
+            department__is_active=True,
         )
 
         department_id = self.request.query_params.get("department")
+
         if department_id:
-            queryset = queryset.filter(department_id=department_id)
+            queryset = queryset.filter(
+                department_id=department_id
+            )
 
         return queryset
 
     def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
         department_id = request.data.get("department")
+
         if not department_id:
             raise ValidationError({
                 "department": "This field is required."
@@ -269,6 +285,9 @@ class DepartmentSuggestionListCreateView(generics.ListCreateAPIView):
             pk=department_id,
             is_active=True,
         )
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
 
         suggestion = serializer.save(
             department=department,
@@ -291,6 +310,7 @@ class DepartmentSuggestionRespondView(APIView):
                 "department"
             ),
             pk=pk,
+            department__is_active=True,
         )
 
         if not can_respond_to_department_suggestions(
@@ -303,7 +323,9 @@ class DepartmentSuggestionRespondView(APIView):
 
         if suggestion.status == DepartmentSuggestion.Status.RESPONDED:
             return Response(
-                {"detail": "This suggestion has already been responded to."},
+                {
+                    "detail": "This suggestion has already been responded to."
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -336,6 +358,7 @@ class DepartmentSuggestionReopenView(APIView):
                 "department"
             ),
             pk=pk,
+            department__is_active=True,
         )
 
         if not can_respond_to_department_suggestions(
@@ -348,7 +371,9 @@ class DepartmentSuggestionReopenView(APIView):
 
         if suggestion.status == DepartmentSuggestion.Status.PENDING:
             return Response(
-                {"detail": "This suggestion is already pending."},
+                {
+                    "detail": "This suggestion is already pending."
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -371,10 +396,12 @@ class DepartmentChatListCreateView(APIView):
 
     def get_unit(self, request):
         unit_id = request.query_params.get("department_unit")
+
         if not unit_id:
             raise ValidationError({
                 "department_unit": "This query parameter is required."
             })
+
         return get_unit_or_404(unit_id)
 
     def get(self, request):
@@ -382,14 +409,14 @@ class DepartmentChatListCreateView(APIView):
 
         if not can_access_department_chat(request.user, unit):
             raise PermissionDenied(
-                "Only current leaders of this department unit can access its chat."
+                "You are not authorised as a current member of this department unit's chat."
             )
 
         messages = DepartmentChatMessage.objects.filter(
             department_unit=unit
         ).select_related(
             "author__member_profile"
-        )
+        ).order_by("created_at", "id")
 
         return Response(
             DepartmentChatMessageSerializer(
@@ -401,6 +428,7 @@ class DepartmentChatListCreateView(APIView):
 
     def post(self, request):
         unit_id = request.data.get("department_unit")
+
         if not unit_id:
             raise ValidationError({
                 "department_unit": "This field is required."
@@ -410,10 +438,11 @@ class DepartmentChatListCreateView(APIView):
 
         if not can_access_department_chat(request.user, unit):
             raise PermissionDenied(
-                "Only current leaders of this department unit can send chat messages."
+                "You are not authorised as a current member of this department unit's chat."
             )
 
         message = request.data.get("message", "").strip()
+
         if not message:
             raise ValidationError({
                 "message": "A message is required."

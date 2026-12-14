@@ -44,35 +44,44 @@ def normalize_kenyan_phone(value):
 
 
 def build_account_reference(*, contributor, account, category, supplied=""):
-    if supplied:
-        reference = supplied.strip()
-    else:
-        surname = (
-            contributor.last_name
-            if contributor and contributor.last_name
-            else "MEMBER"
+    """
+    Generate the authoritative M-Pesa Paybill account reference.
+
+    Sandbox format: Surname_SB_Purpose
+    Production format will later use the actual church campus code.
+    """
+    surname = (
+        contributor.last_name
+        if contributor and contributor.last_name
+        else "MEMBER"
+    )
+
+    surname = re.sub(
+        r"[^A-Za-z0-9]",
+        "",
+        surname.strip(),
+    )
+
+    purpose_codes = {
+        Contribution.Category.TITHE: "TITHE",
+        Contribution.Category.LOCAL_BUDGET: "LCB",
+        Contribution.Category.SABBATH_OFFERING: "SO",
+        Contribution.Category.BUILDING_FUND: "BF",
+        Contribution.Category.SPECIAL_OFFERING: "SPO",
+        Contribution.Category.CUSTOM: "OTH",
+    }
+
+    purpose = purpose_codes.get(category, "OTH")
+
+    # SB represents the Sandbox campus placeholder.
+    reference = f"{surname}_SB_{purpose}"
+
+    if len(reference) > 30:
+        raise ValidationError(
+            "Your surname is too long for the Paybill account reference."
         )
 
-        campus_code = "OVERALL"
-
-        if account.campus_id:
-            campus_code = account.campus.code
-
-        elif account.department_unit_id:
-            campus_code = (
-                account.department_unit.campus.code
-                if account.department_unit.campus_id
-                else "OVERALL"
-            )
-
-        reference = f"{surname}_{campus_code}_{category}"
-
-    reference = re.sub(r"[^A-Za-z0-9_-]", "", reference)
-
-    if not reference:
-        reference = "UONSDA"
-
-    return reference[:30]
+    return reference
 
 
 def initiate_contribution(

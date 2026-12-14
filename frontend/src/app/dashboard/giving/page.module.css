@@ -1,4 +1,3 @@
-
 .page {
     width: 100%;
     max-width: 1450px;
@@ -54,7 +53,8 @@
     border: 1px solid #ffffff55;
     border-radius: 50%;
     color: white;
-    font-size: 36px;
+    font-size: 20px;
+    font-weight: 750;
 }
 
 .actions {
@@ -172,6 +172,7 @@
 
 .summaryCard {
     position: relative;
+    min-width: 0;
     padding: 22px;
     border: 1px solid #e6ebef;
     border-radius: 13px;
@@ -187,7 +188,8 @@
     border-radius: 9px;
     background: #edf5f6;
     color: #007681;
-    font-size: 20px;
+    font-size: 13px;
+    font-weight: 800;
 }
 
 .summaryCard p {
@@ -197,8 +199,10 @@
 }
 
 .summaryCard strong {
+    display: block;
+    overflow-wrap: anywhere;
     color: #003b5c;
-    font-size: 27px;
+    font-size: clamp(20px, 2vw, 27px);
 }
 
 .chartCard {
@@ -262,6 +266,53 @@
     line-height: 1.6;
 }
 
+.chart {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 15px;
+    height: 230px;
+    margin-top: 24px;
+    padding-top: 10px;
+}
+
+.chartColumn {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+}
+
+.barAmount {
+    min-height: 15px;
+    color: #71808b;
+    font-size: 10px;
+    text-align: center;
+}
+
+.barArea {
+    display: flex;
+    width: 100%;
+    height: 155px;
+    align-items: flex-end;
+    justify-content: center;
+    border-bottom: 1px solid #e6ebef;
+}
+
+.bar {
+    width: min(48px, 75%);
+    min-height: 0;
+    border-radius: 6px 6px 0 0;
+    background: linear-gradient(180deg, #007681, #003b5c);
+    transition: height .3s ease;
+}
+
+.chartColumn > span {
+    color: #71808b;
+    font-size: 11px;
+    font-weight: 600;
+}
+
 .viewLink {
     color: #007681;
     font-size: 13px;
@@ -279,7 +330,8 @@
     background: white;
 }
 
-.emptyIcon {
+.emptyIcon,
+.transactionIcon {
     display: grid;
     width: 43px;
     height: 43px;
@@ -298,6 +350,109 @@
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
+}
+
+.transactionsCard {
+    overflow: hidden;
+    border: 1px solid #e6ebef;
+    border-radius: 13px;
+    background: white;
+}
+
+.transaction {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 17px 21px;
+    border-bottom: 1px solid #edf0f2;
+}
+
+.transaction:last-child {
+    border-bottom: 0;
+}
+
+.transactionInfo {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.transactionInfo > strong {
+    overflow: hidden;
+    color: #344d5d;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.transactionInfo > span {
+    overflow: hidden;
+    color: #84919a;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.transactionAmount {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.transactionAmount > strong {
+    color: #003b5c;
+    font-size: 13px;
+}
+
+.status {
+    padding: 4px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.statusPaid {
+    background: #e6f5ed;
+    color: #247448;
+}
+
+.statusPending {
+    background: #fff5df;
+    color: #996a10;
+}
+
+.statusVerifying {
+    background: #e8f1fa;
+    color: #27608c;
+}
+
+.statusFailed,
+.statusCancelled {
+    background: #fcebec;
+    color: #b33c43;
+}
+
+.statusUnknown {
+    background: #edf0f2;
+    color: #657580;
+}
+
+.message {
+    padding: 20px;
+    border: 1px solid #f0d6d6;
+    border-radius: 12px;
+    background: #fff8f8;
+    color: #a33b42;
+    font-size: 13px;
+}
+
+.message p {
+    margin: 6px 0 0;
+    font-size: 12px;
 }
 
 .note {
@@ -329,7 +484,7 @@
     .welcomeIcon {
         width: 52px;
         height: 52px;
-        font-size: 26px;
+        font-size: 15px;
     }
 
     .summaryGrid {
@@ -344,5 +499,31 @@
     .giveLink {
         width: 100%;
         margin-left: 60px;
+    }
+
+    .chartCard {
+        padding: 17px 12px;
+    }
+
+    .chart {
+        gap: 7px;
+    }
+
+    .barAmount {
+        font-size: 9px;
+    }
+
+    .transaction {
+        gap: 10px;
+        padding: 15px 12px;
+    }
+
+    .transactionIcon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .transactionAmount > strong {
+        font-size: 11px;
     }
 }

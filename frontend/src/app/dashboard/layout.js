@@ -1,8 +1,7 @@
-
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { DashboardContext } from "./dashboard-context";
@@ -34,7 +33,7 @@ const navigation = [
     },
 ];
 
-export default function DashboardLayout({ children }) {
+function DashboardLayoutContent({ children }) {
     const router = useRouter();
     const pathname = usePathname();
 
@@ -336,5 +335,22 @@ export default function DashboardLayout({ children }) {
                 </div>
             </div>
         </DashboardContext.Provider>
+    );
+}
+
+export default function DashboardLayout({ children }) {
+    return (
+        <Suspense
+            fallback={
+                <main className={styles.loadingScreen}>
+                    <div className={styles.loader} />
+                    <p>Preparing your UoNSDA Connect experience...</p>
+                </main>
+            }
+        >
+            <DashboardLayoutContent>
+                {children}
+            </DashboardLayoutContent>
+        </Suspense>
     );
 }

@@ -1,27 +1,9 @@
-
 "use client";
 
 import { useContext, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardContext } from "../dashboard-context";
 import styles from "./page.module.css";
-
-const isDevelopment = process.env.NODE_ENV === "development";
-
-const previewAppointment = {
-    id: "dev-prayer-fellowship-head",
-    area: "DEPARTMENT",
-    department_name: "Prayer and Fellowship",
-    department_slug: "prayer-and-fellowship",
-    role: "DEPARTMENT_HEAD",
-    role_name: "Department Head",
-    starts_on: new Date().toISOString().slice(0, 10),
-    ends_on: "",
-    is_current: true,
-    is_active: true,
-    is_preview: true,
-    member_label: "You",
-};
 
 const titleCase = (value = "") =>
     String(value)
@@ -68,30 +50,12 @@ function getAreaName(item) {
         : item.campus_name || item.campus?.name || "Campus";
 }
 
-function getDepartmentSlug(item) {
-    const existingSlug =
-        item.department_slug ||
-        item.department?.slug;
-
-    if (existingSlug) {
-        return existingSlug;
-    }
-
-    const knownSlugs = {
-        "music department": "music",
-        "evangelism department": "evangelism",
-        "communication department": "communication",
-        "welfare department": "welfare",
-        "sabbath school department": "sabbath-school",
-        "youth department": "youth",
-        "prayer and fellowship": "prayer-and-fellowship",
-        "prayer and fellowship department": "prayer-and-fellowship",
-    };
-
-    const name = getAreaName(item).trim().toLowerCase();
-
-    return knownSlugs[name] ||
-        name.replace(/\s+department$/, "").replace(/\s+/g, "-");
+function getDepartmentId(item) {
+    return (
+        item.department_id ||
+        item.department?.id ||
+        (typeof item.department === "number" ? item.department : null)
+    );
 }
 
 function getAreaLabel(area) {
@@ -103,9 +67,13 @@ function getAreaLabel(area) {
 function isActiveAppointment(item) {
     if (item.is_current === false || item.is_active === false) return false;
 
-    const status = String(item.status || "").toUpperCase();
+    const appointmentStatus = String(item.status || "").toUpperCase();
 
-    if (["ENDED", "EXPIRED", "INACTIVE", "REVOKED"].includes(status)) {
+    if (
+        ["ENDED", "EXPIRED", "INACTIVE", "REVOKED"].includes(
+            appointmentStatus
+        )
+    ) {
         return false;
     }
 
@@ -131,21 +99,10 @@ export default function LeadershipPage() {
     const canView = access?.can_view_leadership === true;
     const [selectedAppointment, setSelectedAppointment] = useState(null);
 
-    const responsibilities = useMemo(() => {
-        const active = leadershipAppointments.filter(isActiveAppointment);
-
-        const alreadyHasPreviewTarget = active.some(item =>
-            getArea(item) === "DEPARTMENT" &&
-            getAreaName(item).toLowerCase() === "prayer and fellowship" &&
-            String(item.role).toUpperCase() === "DEPARTMENT_HEAD"
-        );
-
-        if (isDevelopment && !alreadyHasPreviewTarget) {
-            active.push(previewAppointment);
-        }
-
-        return active;
-    }, [leadershipAppointments]);
+    const responsibilities = useMemo(
+        () => leadershipAppointments.filter(isActiveAppointment),
+        [leadershipAppointments]
+    );
 
     const groupedResponsibilities = useMemo(() => {
         const groups = {};
@@ -176,8 +133,15 @@ export default function LeadershipPage() {
 
     function openAppointment(item) {
         if (getArea(item) === "DEPARTMENT") {
-            const slug = getDepartmentSlug(item);
-            router.push(`/dashboard/departments/management/${slug}`);
+            const departmentId = getDepartmentId(item);
+
+            if (!departmentId) {
+                return;
+            }
+
+            router.push(
+                `/dashboard/departments/management/${departmentId}`
+            );
             return;
         }
 
@@ -223,22 +187,28 @@ export default function LeadershipPage() {
                             <h2>{item.role_name || titleCase(item.role)}</h2>
                             <p>{getAreaName(item)}</p>
                         </div>
+
                         <span className={styles.statusCurrent}>Active</span>
                     </div>
 
                     <div className={styles.detailGrid}>
                         <div>
                             <span>Position</span>
-                            <strong>{item.role_name || titleCase(item.role)}</strong>
+                            <strong>
+                                {item.role_name || titleCase(item.role)}
+                            </strong>
                         </div>
+
                         <div>
                             <span>Assigned area</span>
                             <strong>{getAreaName(item)}</strong>
                         </div>
+
                         <div>
                             <span>Start date</span>
                             <strong>{dateLabel(item.starts_on)}</strong>
                         </div>
+
                         <div>
                             <span>End date</span>
                             <strong>{dateLabel(item.ends_on)}</strong>
@@ -261,13 +231,6 @@ export default function LeadershipPage() {
                     </p>
                 </div>
             </header>
-
-            {isDevelopment && (
-                <p className={styles.muted}>
-                    Development preview: Prayer and Fellowship Department Head
-                    is temporarily assigned to you for testing.
-                </p>
-            )}
 
             {responsibilities.length > 0 ? (
                 <div className={styles.appointmentList}>
@@ -301,15 +264,14 @@ export default function LeadershipPage() {
                                                         {item.role_name ||
                                                             titleCase(item.role)}
                                                     </h3>
+
                                                     <span className={styles.muted}>
                                                         {getAreaLabel(group.area)}
                                                     </span>
                                                 </div>
 
                                                 <span className={styles.statusCurrent}>
-                                                    {item.is_preview
-                                                        ? "Development preview"
-                                                        : "Active"}
+                                                    Active
                                                 </span>
                                             </div>
 
@@ -320,6 +282,7 @@ export default function LeadershipPage() {
                                                         {dateLabel(item.starts_on)}
                                                     </strong>
                                                 </div>
+
                                                 <div>
                                                     <span>Appointment ends</span>
                                                     <strong>

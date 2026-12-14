@@ -8,6 +8,7 @@ from .leadership_views import (
 )
 from .review_views import (
     ApplicationReviewQueueView,
+    MarkApplicationUnderReviewView,
     ApproveApplicationView,
     DeclineApplicationView,
 )
@@ -81,6 +82,11 @@ urlpatterns = [
         "leadership/review/applications/<int:application_id>/decline/",
         DeclineApplicationView.as_view(),
         name="decline-application",
+    ),
+    path(
+        "leadership/review/applications/<int:application_id>/under-review/",
+        MarkApplicationUnderReviewView.as_view(),
+        name="mark-application-under-review",
     ),
 
         # Leadership appointment management

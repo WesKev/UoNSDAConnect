@@ -300,11 +300,6 @@ class DepartmentLeadershipAppointment(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["department_unit"],
-                condition=Q(is_active=True, role="HEAD"),
-                name="unique_active_department_head",
-            ),
-            models.UniqueConstraint(
-                fields=["department_unit"],
                 condition=Q(is_active=True, role="ELDER_IN_CHARGE"),
                 name="unique_active_department_elder",
             ),

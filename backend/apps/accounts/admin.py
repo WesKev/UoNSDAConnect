@@ -1,8 +1,15 @@
-
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.core.exceptions import ValidationError
 
 from apps.accounts.leadership_models import LeadershipAppointment
+
+from apps.accounts.services import (
+    approve_affiliation_application,
+    decline_affiliation_application,
+    mark_affiliation_application_under_review,
+    repair_approved_affiliation_application,
+)
 
 from .models import (
     User,
@@ -98,6 +105,7 @@ class AffiliationAdmin(admin.ModelAdmin):
 
 @admin.register(AffiliationApplication)
 class AffiliationApplicationAdmin(admin.ModelAdmin):
+
     list_display = (
         "profile",
         "requested_affiliation",
@@ -123,11 +131,156 @@ class AffiliationApplicationAdmin(admin.ModelAdmin):
         "reviewed_by",
     )
 
-    readonly_fields = ("created_at", "updated_at")
+    readonly_fields = (
+        "status",
+        "reviewed_by",
+        "reviewed_at",
+        "created_at",
+        "updated_at",
+    )
+
+    actions = (
+        "mark_selected_under_review",
+        "approve_selected_applications",
+        "decline_selected_applications",
+        "repair_approved_applications",
+    )
+
+    @admin.action(description="Move selected applications under review")
+    def mark_selected_under_review(self, request, queryset):
+
+        updated = 0
+        errors = []
+
+        for application in queryset:
+            try:
+                mark_affiliation_application_under_review(
+                    application=application,
+                    reviewer=request.user,
+                )
+                updated += 1
+
+            except ValidationError as exc:
+                errors.append(
+                    f"Application #{application.pk}: {exc}"
+                )
+
+        if updated:
+            self.message_user(
+                request,
+                f"Moved {updated} application(s) under review.",
+                messages.SUCCESS,
+            )
+
+        for error in errors:
+            self.message_user(request, error, messages.ERROR)
+
+    @admin.action(description="Approve selected applications")
+    def approve_selected_applications(self, request, queryset):
+
+        approved = 0
+        errors = []
+
+        for application in queryset:
+            try:
+                approve_affiliation_application(
+                    application=application,
+                    reviewer=request.user,
+                    decision_note=application.decision_note,
+                )
+
+                approved += 1
+
+            except ValidationError as exc:
+                errors.append(
+                    f"Application #{application.pk}: {exc}"
+                )
+
+        if approved:
+            self.message_user(
+                request,
+                f"Successfully approved {approved} application(s).",
+                messages.SUCCESS,
+            )
+
+        for error in errors:
+            self.message_user(request, error, messages.ERROR)
+
+    @admin.action(description="Decline selected applications")
+    def decline_selected_applications(self, request, queryset):
+
+        declined = 0
+        errors = []
+
+        for application in queryset:
+            try:
+                decline_affiliation_application(
+                    application=application,
+                    reviewer=request.user,
+                    decision_note=application.decision_note,
+                )
+
+                declined += 1
+
+            except ValidationError as exc:
+                errors.append(
+                    f"Application #{application.pk}: {exc}"
+                )
+
+        if declined:
+            self.message_user(
+                request,
+                f"Declined {declined} application(s).",
+                messages.SUCCESS,
+            )
+
+        for error in errors:
+            self.message_user(request, error, messages.ERROR)
+
+    @admin.action(description="Repair records for approved applications")
+    def repair_approved_applications(self, request, queryset):
+
+        repaired = 0
+        errors = []
+
+        for application in queryset:
+            try:
+                affiliation_created, assignment_created = (
+                    repair_approved_affiliation_application(
+                        application=application,
+                        reviewer=request.user,
+                    )
+                )
+
+                if affiliation_created or assignment_created:
+                    repaired += 1
+
+            except ValidationError as exc:
+                errors.append(
+                    f"Application #{application.pk}: {exc}"
+                )
+
+        if repaired:
+            self.message_user(
+                request,
+                f"Repaired membership records for {repaired} application(s).",
+                messages.SUCCESS,
+            )
+
+        if not repaired and not errors:
+            self.message_user(
+                request,
+                "No missing membership records were found.",
+                messages.INFO,
+            )
+
+        for error in errors:
+            self.message_user(request, error, messages.ERROR)
 
 
 @admin.register(YearGroupAssignment)
 class YearGroupAssignmentAdmin(admin.ModelAdmin):
+
     list_display = (
         "profile",
         "year_group",
@@ -151,6 +304,7 @@ class YearGroupAssignmentAdmin(admin.ModelAdmin):
 
 @admin.register(LeadershipAppointment)
 class LeadershipAppointmentAdmin(admin.ModelAdmin):
+
     list_display = (
         "user",
         "role",

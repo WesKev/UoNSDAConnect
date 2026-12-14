@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -6,34 +5,150 @@ import Link from "next/link";
 import { useDashboard } from "../../dashboard-context";
 
 const API = "/backend-api/v1";
+const PENDING_CONTRIBUTION_KEY = "uonsda_pending_contribution";
 
 const CATEGORIES = [
-    { value: "TITHE", label: "Tithe" },
-    { value: "LOCAL_BUDGET", label: "Local Church Budget" },
-    { value: "SABBATH_OFFERING", label: "Sabbath Offering" },
-    { value: "BUILDING_FUND", label: "Building Fund" },
-    { value: "SPECIAL_OFFERING", label: "Special Offering" },
-    { value: "CUSTOM", label: "Other Contribution" },
+    { value: "TITHE", label: "Tithe", code: "TITHE" },
+    { value: "LOCAL_BUDGET", label: "Local Church Budget", code: "LCB" },
+    { value: "SABBATH_OFFERING", label: "Sabbath Offering", code: "SO" },
+    { value: "BUILDING_FUND", label: "Building Fund", code: "BF" },
+    { value: "SPECIAL_OFFERING", label: "Special Offering", code: "SPO" },
+    { value: "CUSTOM", label: "Other Contribution", code: "OTH" },
 ];
 
 const styles = {
-    page: { maxWidth: 850, margin: "0 auto", padding: "24px 16px 48px", color: "var(--foreground, #17212b)" },
-    back: { display: "inline-block", marginBottom: 20, color: "#007681", textDecoration: "none", fontWeight: 600 },
+    page: {
+        maxWidth: 850,
+        margin: "0 auto",
+        padding: "24px 16px 48px",
+        color: "var(--foreground, #17212b)",
+    },
+    back: {
+        display: "inline-block",
+        marginBottom: 20,
+        color: "#007681",
+        textDecoration: "none",
+        fontWeight: 600,
+    },
     heading: { marginBottom: 24 },
-    eyebrow: { color: "#007681", fontSize: 12, fontWeight: 800, letterSpacing: 1.2 },
+    eyebrow: {
+        color: "#007681",
+        fontSize: 12,
+        fontWeight: 800,
+        letterSpacing: 1.2,
+    },
     title: { margin: "8px 0", fontSize: 30, fontWeight: 800 },
     intro: { color: "#667085", lineHeight: 1.6 },
-    card: { background: "var(--card, #fff)", border: "1px solid var(--border, #e5e7eb)", borderRadius: 14, padding: 22, marginBottom: 18 },
-    label: { display: "block", fontSize: 13, fontWeight: 700, marginBottom: 7 },
-    input: { display: "block", width: "100%", boxSizing: "border-box", padding: "12px 13px", border: "1px solid #cbd5e1", borderRadius: 8, background: "var(--input, #fff)", color: "inherit", fontSize: 15 },
+    card: {
+        background: "var(--card, #fff)",
+        border: "1px solid var(--border, #e5e7eb)",
+        borderRadius: 14,
+        padding: 22,
+        marginBottom: 18,
+    },
+    label: {
+        display: "block",
+        fontSize: 13,
+        fontWeight: 700,
+        marginBottom: 7,
+    },
+    input: {
+        display: "block",
+        width: "100%",
+        boxSizing: "border-box",
+        padding: "12px 13px",
+        border: "1px solid #cbd5e1",
+        borderRadius: 8,
+        background: "var(--input, #fff)",
+        color: "inherit",
+        fontSize: 15,
+    },
     field: { marginBottom: 18 },
-    button: { width: "100%", padding: "14px 18px", border: 0, borderRadius: 9, background: "#D86018", color: "#fff", fontSize: 15, fontWeight: 800, cursor: "pointer" },
-    secondaryButton: { width: "100%", padding: "12px 18px", border: "1px solid #007681", borderRadius: 9, background: "transparent", color: "#007681", fontSize: 14, fontWeight: 800, cursor: "pointer", marginTop: 16 },
-    notice: { padding: 14, borderRadius: 9, background: "#fff7ed", border: "1px solid #fed7aa", color: "#9a3412", lineHeight: 1.55, marginBottom: 18 },
-    error: { padding: 13, borderRadius: 8, background: "#fef2f2", color: "#b42318", marginBottom: 16 },
+    button: {
+        width: "100%",
+        padding: "14px 18px",
+        border: 0,
+        borderRadius: 9,
+        background: "#D86018",
+        color: "#fff",
+        fontSize: 15,
+        fontWeight: 800,
+        cursor: "pointer",
+    },
+    secondaryButton: {
+        width: "100%",
+        padding: "12px 18px",
+        border: "1px solid #007681",
+        borderRadius: 9,
+        background: "transparent",
+        color: "#007681",
+        fontSize: 14,
+        fontWeight: 800,
+        cursor: "pointer",
+        marginTop: 16,
+    },
+    notice: {
+        padding: 14,
+        borderRadius: 9,
+        background: "#fff7ed",
+        border: "1px solid #fed7aa",
+        color: "#9a3412",
+        lineHeight: 1.55,
+        marginBottom: 18,
+    },
+    error: {
+        padding: 13,
+        borderRadius: 8,
+        background: "#fef2f2",
+        color: "#b42318",
+        marginBottom: 16,
+    },
     muted: { color: "#667085", fontSize: 13, lineHeight: 1.5 },
-    success: { padding: 22, border: "1px solid #b6e0d2", borderRadius: 14, background: "#f0fdf9", color: "#145c48" },
-    link: { color: "#007681", fontWeight: 700, textDecoration: "none" },
+    success: {
+        padding: 22,
+        border: "1px solid #b6e0d2",
+        borderRadius: 14,
+        background: "#f0fdf9",
+        color: "#145c48",
+    },
+    link: {
+        color: "#007681",
+        fontWeight: 700,
+        textDecoration: "none",
+    },
+    referenceBox: {
+        padding: 16,
+        border: "1px solid #b6d8d3",
+        borderRadius: 10,
+        background: "var(--card, #fff)",
+        marginTop: 12,
+        marginBottom: 18,
+    },
+    referenceLabel: {
+        display: "block",
+        color: "#667085",
+        fontSize: 12,
+        fontWeight: 700,
+        marginBottom: 8,
+    },
+    referenceValue: {
+        display: "block",
+        fontSize: 19,
+        fontWeight: 800,
+        letterSpacing: 0.5,
+        overflowWrap: "anywhere",
+        color: "#007681",
+    },
+    copyButton: {
+        marginTop: 12,
+        padding: "9px 14px",
+        border: "1px solid #007681",
+        borderRadius: 8,
+        background: "transparent",
+        color: "#007681",
+        fontWeight: 800,
+        cursor: "pointer",
+    },
 };
 
 function getRegisteredPhone(user, profile, account) {
@@ -53,7 +168,10 @@ function normalizePhone(value) {
 
     if (phone.startsWith("0") && phone.length === 10) {
         phone = `254${phone.slice(1)}`;
-    } else if ((phone.startsWith("7") || phone.startsWith("1")) && phone.length === 9) {
+    } else if (
+        (phone.startsWith("7") || phone.startsWith("1")) &&
+        phone.length === 9
+    ) {
         phone = `254${phone}`;
     }
 
@@ -75,6 +193,49 @@ function getErrorMessage(data) {
     return "We could not submit your payment request. Please try again.";
 }
 
+function cleanReferencePart(value) {
+    return String(value || "")
+        .trim()
+        .replace(/[^A-Za-z0-9]/g, "");
+}
+
+function generateAccountReference(surname, category) {
+    const categoryCode =
+        CATEGORIES.find((item) => item.value === category)?.code || "OTH";
+
+    const lastName = cleanReferencePart(surname);
+
+    if (!lastName) return "";
+
+    return `${lastName}_SB_${categoryCode}`;
+}
+
+async function copyToClipboard(value) {
+    if (!value) {
+        throw new Error("There is no reference to copy.");
+    }
+
+    if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        return;
+    }
+
+    const textarea = document.createElement("textarea");
+    textarea.value = value;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    const copied = document.execCommand("copy");
+    document.body.removeChild(textarea);
+
+    if (!copied) {
+        throw new Error("Your browser could not copy the reference.");
+    }
+}
+
 export default function GiveNowPage() {
     const { user, profile, account } = useDashboard();
 
@@ -90,6 +251,7 @@ export default function GiveNowPage() {
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
     const [result, setResult] = useState(null);
+    const [copied, setCopied] = useState(false);
 
     const resetContributionForm = useCallback(() => {
         setResult(null);
@@ -99,6 +261,7 @@ export default function GiveNowPage() {
         setDescription("");
         setError("");
         setSubmitting(false);
+        setCopied(false);
 
         const registeredPhone = getRegisteredPhone(user, profile, account);
 
@@ -126,14 +289,19 @@ export default function GiveNowPage() {
                 const token = sessionStorage.getItem("authToken");
 
                 if (!token) {
-                    throw new Error("Your session has expired. Please sign in again.");
+                    throw new Error(
+                        "Your session has expired. Please sign in again."
+                    );
                 }
 
-                const response = await fetch(`${API}/finance/contribution-accounts/`, {
-                    headers: {
-                        Authorization: `Token ${token}`,
-                    },
-                });
+                const response = await fetch(
+                    `${API}/finance/contribution-accounts/`,
+                    {
+                        headers: {
+                            Authorization: `Token ${token}`,
+                        },
+                    }
+                );
 
                 const data = await response.json().catch(() => []);
 
@@ -153,13 +321,9 @@ export default function GiveNowPage() {
                     }
                 }
             } catch (err) {
-                if (active) {
-                    setError(err.message);
-                }
+                if (active) setError(err.message);
             } finally {
-                if (active) {
-                    setLoadingAccounts(false);
-                }
+                if (active) setLoadingAccounts(false);
             }
         }
 
@@ -189,6 +353,87 @@ export default function GiveNowPage() {
         [accounts, accountId]
     );
 
+    const accountReference = useMemo(
+        () => generateAccountReference(user?.last_name, category),
+        [user, category]
+    );
+
+    useEffect(() => {
+        setCopied(false);
+    }, [accountReference]);
+
+    useEffect(() => {
+        if (!result?.reference || result.reference === "Pending reference") {
+            return;
+        }
+
+        let active = true;
+
+        const checkPaymentStatus = async () => {
+            try {
+                const token = sessionStorage.getItem("authToken");
+                if (!token) return;
+
+                const response = await fetch(
+                    `${API}/finance/contributions/mine/`,
+                    {
+                        headers: {
+                            Authorization: `Token ${token}`,
+                        },
+                        cache: "no-store",
+                    }
+                );
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+                const items = Array.isArray(data)
+                    ? data
+                    : data?.results || [];
+
+                const contribution = items.find(
+                    (item) => item.reference === result.reference
+                );
+
+                if (!active || !contribution) return;
+
+                if (contribution.status === "PAID") {
+                    sessionStorage.removeItem(PENDING_CONTRIBUTION_KEY);
+                    resetContributionForm();
+                } else if (
+                    ["FAILED", "CANCELLED"].includes(contribution.status)
+                ) {
+                    sessionStorage.removeItem(PENDING_CONTRIBUTION_KEY);
+                }
+            } catch {
+                // Temporary network problems should not interrupt payment.
+            }
+        };
+
+        checkPaymentStatus();
+
+        const interval = window.setInterval(checkPaymentStatus, 4000);
+
+        return () => {
+            active = false;
+            window.clearInterval(interval);
+        };
+    }, [result, resetContributionForm]);
+
+    async function handleCopyReference() {
+        try {
+            await copyToClipboard(
+                result?.accountReference || accountReference
+            );
+
+            setCopied(true);
+
+            window.setTimeout(() => setCopied(false), 2500);
+        } catch (err) {
+            setError(err.message);
+        }
+    }
+
     async function handleSubmit(event) {
         event.preventDefault();
 
@@ -203,13 +448,22 @@ export default function GiveNowPage() {
             return;
         }
 
+        if (!accountReference) {
+            setError(
+                "We could not generate your contribution reference. Check your campus and surname details."
+            );
+            return;
+        }
+
         if (!Number.isInteger(numericAmount) || numericAmount <= 0) {
             setError("Enter a positive whole-number amount in KSh.");
             return;
         }
 
         if (!/^254[17]\d{8}$/.test(normalizedPhone)) {
-            setError("Enter a valid Kenyan M-Pesa number, for example 0712345678.");
+            setError(
+                "Enter a valid Kenyan M-Pesa number, for example 0712345678."
+            );
             return;
         }
 
@@ -224,38 +478,64 @@ export default function GiveNowPage() {
             const token = sessionStorage.getItem("authToken");
 
             if (!token) {
-                throw new Error("Your session has expired. Please sign in again.");
+                throw new Error(
+                    "Your session has expired. Please sign in again."
+                );
             }
 
-            const response = await fetch(`${API}/finance/contributions/initiate/`, {
-                method: "POST",
-                headers: {
-                    Authorization: `Token ${token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    account: Number(accountId),
-                    category,
-                    amount: numericAmount.toFixed(2),
-                    phone_number: normalizedPhone,
-                    ...(category === "CUSTOM"
-                        ? { custom_category: customCategory.trim() }
-                        : {}),
-                    ...(description.trim()
-                        ? { description: description.trim() }
-                        : {}),
-                }),
-            });
+            const response = await fetch(
+                `${API}/finance/contributions/initiate/`,
+                {
+                    method: "POST",
+                    headers: {
+                        Authorization: `Token ${token}`,
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        account: Number(accountId),
+                        category,
+                        amount: numericAmount.toFixed(2),
+                        phone_number: normalizedPhone,
+                        account_reference: accountReference,
+                        ...(category === "CUSTOM"
+                            ? {
+                                custom_category: customCategory.trim(),
+                            }
+                            : {}),
+                        ...(description.trim()
+                            ? {
+                                description: description.trim(),
+                            }
+                            : {}),
+                    }),
+                }
+            );
 
             const data = await response.json().catch(() => ({}));
 
             if (response.status === 201 || response.status === 202) {
+                const contributionReference =
+                    data?.contribution?.reference ||
+                    data?.contribution_reference ||
+                    "";
+
+                if (contributionReference) {
+                    sessionStorage.setItem(
+                        PENDING_CONTRIBUTION_KEY,
+                        contributionReference
+                    );
+                }
+
                 setResult({
-                    status: data?.contribution?.status || data?.status || "VERIFYING",
+                    status:
+                        data?.contribution?.status ||
+                        data?.status ||
+                        "VERIFYING",
                     reference:
-                        data?.contribution?.reference ||
-                        data?.contribution_reference ||
-                        "Pending reference",
+                        contributionReference || "Pending reference",
+                    accountReference:
+                        data?.contribution?.account_reference ||
+                        accountReference,
                     amount: numericAmount,
                     phone: normalizedPhone,
                     message:
@@ -293,12 +573,31 @@ export default function GiveNowPage() {
 
                     <p>{result.message}</p>
 
+                    <div style={styles.referenceBox}>
+                        <span style={styles.referenceLabel}>
+                            YOUR CONTRIBUTION REFERENCE
+                        </span>
+
+                        <strong style={styles.referenceValue}>
+                            {result.accountReference}
+                        </strong>
+
+                        <button
+                            type="button"
+                            onClick={handleCopyReference}
+                            style={styles.copyButton}
+                        >
+                            {copied ? "✓ Copied!" : "Copy Reference"}
+                        </button>
+                    </div>
+
                     <p>
-                        <strong>Contribution reference:</strong> {result.reference}
+                        <strong>Transaction ID:</strong> {result.reference}
                     </p>
 
                     <p>
-                        <strong>Amount:</strong> KSh {result.amount.toLocaleString("en-KE")}
+                        <strong>Amount:</strong>{" "}
+                        KSh {result.amount.toLocaleString("en-KE")}
                     </p>
 
                     <p>
@@ -353,15 +652,16 @@ export default function GiveNowPage() {
                 </h1>
 
                 <p style={styles.intro}>
-                    Choose where your contribution should go and enter the details
-                    for your M-Pesa payment.
+                    Choose where your contribution should go and enter the
+                    details for your M-Pesa payment.
                 </p>
             </header>
 
             <div style={styles.notice}>
-                M-Pesa payments are processed through Safaricom. An STK Push request
-                does not mean payment has been completed. Your transaction will be
-                confirmed after the payment callback is verified.
+                M-Pesa payments are processed through Safaricom. An STK Push
+                request does not mean payment has been completed. Your
+                transaction will be confirmed after the payment callback is
+                verified.
             </div>
 
             {error && (
@@ -372,7 +672,10 @@ export default function GiveNowPage() {
 
             <form style={styles.card} onSubmit={handleSubmit}>
                 <div style={styles.field}>
-                    <label style={styles.label} htmlFor="contribution-account">
+                    <label
+                        style={styles.label}
+                        htmlFor="contribution-account"
+                    >
                         Contribution destination
                     </label>
 
@@ -381,7 +684,11 @@ export default function GiveNowPage() {
                         style={styles.input}
                         value={accountId}
                         onChange={(event) => setAccountId(event.target.value)}
-                        disabled={loadingAccounts || submitting || !accounts.length}
+                        disabled={
+                            loadingAccounts ||
+                            submitting ||
+                            !accounts.length
+                        }
                         required
                     >
                         <option value="">
@@ -407,14 +714,17 @@ export default function GiveNowPage() {
 
                     {!loadingAccounts && !accounts.length && (
                         <p style={styles.muted}>
-                            No active contribution destinations are currently available.
-                            Please contact the church finance team.
+                            No active contribution destinations are currently
+                            available. Please contact the church finance team.
                         </p>
                     )}
                 </div>
 
                 <div style={styles.field}>
-                    <label style={styles.label} htmlFor="contribution-category">
+                    <label
+                        style={styles.label}
+                        htmlFor="contribution-category"
+                    >
                         Contribution category
                     </label>
 
@@ -434,7 +744,10 @@ export default function GiveNowPage() {
 
                 {category === "CUSTOM" && (
                     <div style={styles.field}>
-                        <label style={styles.label} htmlFor="custom-category">
+                        <label
+                            style={styles.label}
+                            htmlFor="custom-category"
+                        >
                             Describe your contribution
                         </label>
 
@@ -442,15 +755,35 @@ export default function GiveNowPage() {
                             id="custom-category"
                             style={styles.input}
                             value={customCategory}
-                            onChange={(event) => setCustomCategory(event.target.value)}
-                            maxLength={120}
+                            onChange={(event) =>
+                                setCustomCategory(event.target.value)
+                            }
+                            maxLength={100}
                             required
                         />
                     </div>
                 )}
 
+                <div style={styles.referenceBox}>
+                    <span style={styles.referenceLabel}>
+                        GENERATED CONTRIBUTION REFERENCE
+                    </span>
+
+                    <strong style={styles.referenceValue}>
+                        {accountReference || "Waiting for member and campus details..."}
+                    </strong>
+
+                    <p style={styles.muted}>
+                        This reference identifies your campus, surname and
+                        contribution category.
+                    </p>
+                </div>
+
                 <div style={styles.field}>
-                    <label style={styles.label} htmlFor="contribution-amount">
+                    <label
+                        style={styles.label}
+                        htmlFor="contribution-amount"
+                    >
                         Amount (KSh)
                     </label>
 
@@ -494,7 +827,10 @@ export default function GiveNowPage() {
                 </div>
 
                 <div style={styles.field}>
-                    <label style={styles.label} htmlFor="contribution-description">
+                    <label
+                        style={styles.label}
+                        htmlFor="contribution-description"
+                    >
                         Additional note (optional)
                     </label>
 
@@ -516,13 +852,20 @@ export default function GiveNowPage() {
                     type="submit"
                     style={{
                         ...styles.button,
-                        opacity: submitting || loadingAccounts || !accounts.length
-                            ? 0.65
-                            : 1,
+                        opacity:
+                            submitting || loadingAccounts || !accounts.length
+                                ? 0.65
+                                : 1,
                     }}
-                    disabled={submitting || loadingAccounts || !accounts.length}
+                    disabled={
+                        submitting ||
+                        loadingAccounts ||
+                        !accounts.length
+                    }
                 >
-                    {submitting ? "Sending request..." : "Continue with M-Pesa"}
+                    {submitting
+                        ? "Sending request..."
+                        : "Continue with M-Pesa"}
                 </button>
             </form>
         </main>
