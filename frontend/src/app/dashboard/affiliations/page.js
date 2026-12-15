@@ -44,9 +44,12 @@ function getErrorMessage(data) {
     if (data && typeof data === "object") {
         for (const value of Object.values(data)) {
             if (typeof value === "string") return value;
+
             if (Array.isArray(value) && value.length) {
-                return value.find((item) => typeof item === "string") ||
-                    "Please check the information you entered.";
+                return (
+                    value.find((item) => typeof item === "string") ||
+                    "Please check the information you entered."
+                );
             }
         }
     }
@@ -56,15 +59,16 @@ function getErrorMessage(data) {
 
 function formatDate(value) {
     if (!value) return "—";
+
     const date = new Date(value);
 
     return Number.isNaN(date.getTime())
         ? "—"
         : date.toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-          });
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+        });
 }
 
 function formatType(value) {
@@ -124,6 +128,7 @@ export default function AffiliationsPage() {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) throw new Error(getErrorMessage(data));
+
         return data;
     }, []);
 
@@ -137,30 +142,42 @@ export default function AffiliationsPage() {
             request(`${API}/public/year-groups/`),
         ]);
 
-        const membershipErrors = results.slice(0, 2)
+        const membershipErrors = results
+            .slice(0, 2)
             .filter((result) => result.status === "rejected")
-            .map((result) => result.reason?.message || "Unable to load membership information.");
+            .map(
+                (result) =>
+                    result.reason?.message ||
+                    "Unable to load membership information."
+            );
 
         if (membershipErrors.length) {
             throw new Error(membershipErrors.join(" "));
         }
 
         const publicLabels = ["Campus list", "Year Groups"];
+
         const loadErrors = results.slice(2).flatMap((result, index) =>
             result.status === "rejected"
-                ? [`${publicLabels[index]}: ${result.reason?.message || "Unable to load."}`]
+                ? [
+                    `${publicLabels[index]}: ${
+                        result.reason?.message || "Unable to load."
+                    }`,
+                ]
                 : []
         );
 
         return {
             affiliations: getResults(results[0].value),
             applications: getResults(results[1].value),
-            campuses: results[2].status === "fulfilled"
-                ? getResults(results[2].value)
-                : [],
-            yearGroups: results[3].status === "fulfilled"
-                ? getResults(results[3].value)
-                : [],
+            campuses:
+                results[2].status === "fulfilled"
+                    ? getResults(results[2].value)
+                    : [],
+            yearGroups:
+                results[3].status === "fulfilled"
+                    ? getResults(results[3].value)
+                    : [],
             loadErrors,
         };
     }, [request]);
@@ -185,7 +202,10 @@ export default function AffiliationsPage() {
                 }
             } catch (err) {
                 if (!cancelled) {
-                    setError(err.message || "Unable to load your membership information.");
+                    setError(
+                        err.message ||
+                        "Unable to load your membership information."
+                    );
                 }
             } finally {
                 if (!cancelled) setLoading(false);
@@ -193,6 +213,7 @@ export default function AffiliationsPage() {
         }
 
         initialize();
+
         return () => {
             cancelled = true;
         };
@@ -203,7 +224,10 @@ export default function AffiliationsPage() {
 
         setForm((previous) => {
             if (name === "requested_affiliation") {
-                return { ...INITIAL_FORM, requested_affiliation: value };
+                return {
+                    ...INITIAL_FORM,
+                    requested_affiliation: value,
+                };
             }
 
             if (name === "study_campus") {
@@ -239,7 +263,10 @@ export default function AffiliationsPage() {
             applyData(data);
             setError(data.loadErrors.join(" "));
         } catch (err) {
-            setError(err.message || "Unable to refresh your membership information.");
+            setError(
+                err.message ||
+                "Unable to refresh your membership information."
+            );
         } finally {
             setRefreshing(false);
         }
@@ -247,6 +274,7 @@ export default function AffiliationsPage() {
 
     async function submitApplication(event) {
         event.preventDefault();
+
         if (submitting) return;
 
         setError("");
@@ -273,16 +301,18 @@ export default function AffiliationsPage() {
         }
 
         if (type === "STUDENT" && campuses.length === 0) {
-            setError("The campus list is unavailable. Please refresh your membership information and try again.");
+            setError(
+                "The campus list is unavailable. Please refresh your membership information and try again."
+            );
             return;
         }
 
-        if (type === "STUDENT" && form.study_campus === OTHER_STUDY_CAMPUS) {
-            if (!form.other_study_campus.trim()) {
-                setError("Please enter the name of your institution.");
-            } else {
-                setError("Applications for institutions outside the listed campuses are not available yet. This requires a backend update, which we will implement separately.");
-            }
+        if (
+            type === "STUDENT" &&
+            form.study_campus === OTHER_STUDY_CAMPUS &&
+            !form.other_study_campus.trim()
+        ) {
+            setError("Please enter the name of your institution.");
             return;
         }
 
@@ -298,10 +328,17 @@ export default function AffiliationsPage() {
 
         if (type === "STUDENT") {
             payload.church_campus = Number(form.church_campus);
-            payload.study_campus = Number(form.study_campus);
+
+            if (form.study_campus === OTHER_STUDY_CAMPUS) {
+                payload.other_study_campus =
+                    form.other_study_campus.trim();
+            } else {
+                payload.study_campus = Number(form.study_campus);
+            }
 
             if (form.requested_year_group) {
-                payload.requested_year_group = Number(form.requested_year_group);
+                payload.requested_year_group =
+                    Number(form.requested_year_group);
             }
         }
 
@@ -325,7 +362,10 @@ export default function AffiliationsPage() {
                 body: JSON.stringify(payload),
             });
 
-            setSuccess("Your affiliation application has been submitted successfully.");
+            setSuccess(
+                "Your affiliation application has been submitted successfully."
+            );
+
             setShowForm(false);
             resetForm();
 
@@ -335,29 +375,45 @@ export default function AffiliationsPage() {
                 applyData(data);
                 setError(data.loadErrors.join(" "));
             } catch {
-                setError("Your application was submitted, but the page could not refresh your membership records. Use Refresh membership information to update them.");
+                setError(
+                    "Your application was submitted, but the page could not refresh your membership records. Use Refresh membership information to update them."
+                );
             }
         } catch (err) {
-            setError(err.message || "Unable to submit your affiliation application.");
+            setError(
+                err.message ||
+                "Unable to submit your affiliation application."
+            );
         } finally {
             setSubmitting(false);
         }
     }
 
-    const activeAffiliations = affiliations.filter((item) => item.is_active);
+    const activeAffiliations = affiliations.filter(
+        (item) => item.is_active
+    );
+
     const pendingApplications = applications.filter((item) =>
         ["DRAFT", "SUBMITTED", "UNDER_REVIEW"].includes(item.status)
     );
 
     const selectedType = form.requested_affiliation;
-    const isOtherStudyCampus = form.study_campus === OTHER_STUDY_CAMPUS;
+    const isOtherStudyCampus =
+        form.study_campus === OTHER_STUDY_CAMPUS;
 
     function campusName(id) {
-        return campuses.find((campus) => String(campus.id) === String(id))?.name || "—";
+        return (
+            campuses.find(
+                (campus) => String(campus.id) === String(id)
+            )?.name || "—"
+        );
     }
 
     function studyCampusName(id) {
-        const campus = campuses.find((item) => String(item.id) === String(id));
+        const campus = campuses.find(
+            (item) => String(item.id) === String(id)
+        );
+
         return campus?.study_campus_name || campus?.name || "—";
     }
 
@@ -376,8 +432,12 @@ export default function AffiliationsPage() {
         <main className={styles.page}>
             <header className={styles.heading}>
                 <div>
-                    <span className={styles.eyebrow}>YOUR CHURCH MEMBERSHIP</span>
+                    <span className={styles.eyebrow}>
+                        YOUR CHURCH MEMBERSHIP
+                    </span>
+
                     <h1>My Affiliations</h1>
+
                     <p>
                         View your membership, track applications and manage
                         your connection to the UoN church family.
@@ -391,6 +451,7 @@ export default function AffiliationsPage() {
                         setShowForm((previous) => !previous);
                         setError("");
                         setSuccess("");
+
                         if (showForm) resetForm();
                     }}
                     disabled={submitting}
@@ -402,6 +463,7 @@ export default function AffiliationsPage() {
             {error && (
                 <div className={styles.error} role="alert">
                     <span>{error}</span>
+
                     <button
                         type="button"
                         aria-label="Dismiss error"
@@ -424,6 +486,7 @@ export default function AffiliationsPage() {
                     <strong>{activeAffiliations.length}</strong>
                     <small>Current membership records</small>
                 </article>
+
                 <article className={styles.summaryCard}>
                     <span>PENDING APPLICATIONS</span>
                     <strong>{pendingApplications.length}</strong>
@@ -435,11 +498,16 @@ export default function AffiliationsPage() {
                 <section className={styles.formCard}>
                     <div className={styles.sectionHeading}>
                         <div>
-                            <span className={styles.eyebrow}>MEMBERSHIP</span>
+                            <span className={styles.eyebrow}>
+                                MEMBERSHIP
+                            </span>
+
                             <h2>New affiliation application</h2>
+
                             <p>
                                 Complete the information below. Your application
-                                will be reviewed by the appropriate church leadership.
+                                will be reviewed by the appropriate church
+                                leadership.
                             </p>
                         </div>
                     </div>
@@ -450,6 +518,7 @@ export default function AffiliationsPage() {
                                 <label htmlFor="requested_affiliation">
                                     Affiliation type *
                                 </label>
+
                                 <select
                                     id="requested_affiliation"
                                     name="requested_affiliation"
@@ -458,35 +527,53 @@ export default function AffiliationsPage() {
                                     required
                                     disabled={submitting}
                                 >
-                                    <option value="">Select affiliation</option>
+                                    <option value="">
+                                        Select affiliation
+                                    </option>
+
                                     {AFFILIATION_TYPES.map((type) => (
-                                        <option key={type.value} value={type.value}>
+                                        <option
+                                            key={type.value}
+                                            value={type.value}
+                                        >
                                             {type.label}
                                         </option>
                                     ))}
                                 </select>
                             </div>
 
-                            {["STUDENT", "PATRON", "MATRON"].includes(selectedType) && (
+                            {["STUDENT", "PATRON", "MATRON"].includes(
+                                selectedType
+                            ) && (
                                 <div className={styles.field}>
                                     <label htmlFor="church_campus">
                                         {selectedType === "STUDENT"
                                             ? "UoNSDA church campus *"
                                             : "Associated church campus *"}
                                     </label>
+
                                     <select
                                         id="church_campus"
                                         name="church_campus"
                                         value={form.church_campus}
                                         onChange={updateField}
                                         required
-                                        disabled={submitting || campuses.length === 0}
+                                        disabled={
+                                            submitting ||
+                                            campuses.length === 0
+                                        }
                                     >
                                         <option value="">
-                                            {campuses.length ? "Select campus" : "Campus list unavailable"}
+                                            {campuses.length
+                                                ? "Select campus"
+                                                : "Campus list unavailable"}
                                         </option>
+
                                         {campuses.map((campus) => (
-                                            <option key={campus.id} value={campus.id}>
+                                            <option
+                                                key={campus.id}
+                                                value={campus.id}
+                                            >
                                                 {campus.name}
                                             </option>
                                         ))}
@@ -497,26 +584,40 @@ export default function AffiliationsPage() {
                             {selectedType === "STUDENT" && (
                                 <>
                                     <div className={styles.field}>
-                                        <label htmlFor="study_campus">Study campus *</label>
+                                        <label htmlFor="study_campus">
+                                            Study campus *
+                                        </label>
+
                                         <select
                                             id="study_campus"
                                             name="study_campus"
                                             value={form.study_campus}
                                             onChange={updateField}
                                             required
-                                            disabled={submitting || campuses.length === 0}
+                                            disabled={
+                                                submitting ||
+                                                campuses.length === 0
+                                            }
                                         >
                                             <option value="">
                                                 {campuses.length
                                                     ? "Select study campus"
                                                     : "Campus list unavailable"}
                                             </option>
+
                                             {campuses.map((campus) => (
-                                                <option key={campus.id} value={campus.id}>
-                                                    {campus.study_campus_name || campus.name}
+                                                <option
+                                                    key={campus.id}
+                                                    value={campus.id}
+                                                >
+                                                    {campus.study_campus_name ||
+                                                        campus.name}
                                                 </option>
                                             ))}
-                                            <option value={OTHER_STUDY_CAMPUS}>Other</option>
+
+                                            <option value={OTHER_STUDY_CAMPUS}>
+                                                Other
+                                            </option>
                                         </select>
                                     </div>
 
@@ -525,20 +626,24 @@ export default function AffiliationsPage() {
                                             <label htmlFor="other_study_campus">
                                                 Name of your institution *
                                             </label>
+
                                             <input
                                                 id="other_study_campus"
                                                 name="other_study_campus"
                                                 type="text"
-                                                value={form.other_study_campus}
+                                                value={
+                                                    form.other_study_campus
+                                                }
                                                 onChange={updateField}
                                                 placeholder="Enter your institution"
                                                 maxLength={150}
                                                 required
                                                 disabled={submitting}
                                             />
+
                                             <small>
-                                                This option will become available for
-                                                submission after the backend is updated.
+                                                Enter the name of the institution
+                                                where you are currently studying.
                                             </small>
                                         </div>
                                     )}
@@ -547,26 +652,36 @@ export default function AffiliationsPage() {
                                         <label htmlFor="requested_year_group">
                                             Requested Year Group
                                         </label>
+
                                         <select
                                             id="requested_year_group"
                                             name="requested_year_group"
                                             value={form.requested_year_group}
                                             onChange={updateField}
-                                            disabled={submitting || yearGroups.length === 0}
+                                            disabled={
+                                                submitting ||
+                                                yearGroups.length === 0
+                                            }
                                         >
                                             <option value="">
                                                 {yearGroups.length
                                                     ? "No preference"
                                                     : "Year Groups unavailable"}
                                             </option>
+
                                             {yearGroups.map((group) => (
-                                                <option key={group.id} value={group.id}>
+                                                <option
+                                                    key={group.id}
+                                                    value={group.id}
+                                                >
                                                     {group.name}
                                                 </option>
                                             ))}
                                         </select>
+
                                         <small>
-                                            Your Year Group is assigned once and does not change.
+                                            Your Year Group is assigned once
+                                            and does not change.
                                         </small>
                                     </div>
                                 </>
@@ -578,17 +693,27 @@ export default function AffiliationsPage() {
                                         <label htmlFor="previous_campus">
                                             Former UoN church campus *
                                         </label>
+
                                         <select
                                             id="previous_campus"
                                             name="previous_campus"
                                             value={form.previous_campus}
                                             onChange={updateField}
                                             required
-                                            disabled={submitting || campuses.length === 0}
+                                            disabled={
+                                                submitting ||
+                                                campuses.length === 0
+                                            }
                                         >
-                                            <option value="">Select former campus</option>
+                                            <option value="">
+                                                Select former campus
+                                            </option>
+
                                             {campuses.map((campus) => (
-                                                <option key={campus.id} value={campus.id}>
+                                                <option
+                                                    key={campus.id}
+                                                    value={campus.id}
+                                                >
                                                     {campus.name}
                                                 </option>
                                             ))}
@@ -596,7 +721,10 @@ export default function AffiliationsPage() {
                                     </div>
 
                                     <div className={styles.field}>
-                                        <label htmlFor="graduation_year">Graduation year</label>
+                                        <label htmlFor="graduation_year">
+                                            Graduation year
+                                        </label>
+
                                         <input
                                             id="graduation_year"
                                             name="graduation_year"
@@ -611,10 +739,13 @@ export default function AffiliationsPage() {
                                 </>
                             )}
 
-                            <div className={`${styles.field} ${styles.fullWidth}`}>
+                            <div
+                                className={`${styles.field} ${styles.fullWidth}`}
+                            >
                                 <label htmlFor="additional_information">
                                     Additional information
                                 </label>
+
                                 <textarea
                                     id="additional_information"
                                     name="additional_information"
@@ -640,12 +771,15 @@ export default function AffiliationsPage() {
                             >
                                 Cancel
                             </button>
+
                             <button
                                 type="submit"
                                 className={styles.primaryButton}
                                 disabled={submitting || !selectedType}
                             >
-                                {submitting ? "Submitting..." : "Submit application"}
+                                {submitting
+                                    ? "Submitting..."
+                                    : "Submit application"}
                             </button>
                         </div>
                     </form>
@@ -655,9 +789,15 @@ export default function AffiliationsPage() {
             <section className={styles.contentCard}>
                 <div className={styles.sectionHeading}>
                     <div>
-                        <span className={styles.eyebrow}>MEMBERSHIP RECORDS</span>
+                        <span className={styles.eyebrow}>
+                            MEMBERSHIP RECORDS
+                        </span>
+
                         <h2>My affiliations</h2>
-                        <p>Your current and previous church affiliations.</p>
+
+                        <p>
+                            Your current and previous church affiliations.
+                        </p>
                     </div>
                 </div>
 
@@ -665,6 +805,7 @@ export default function AffiliationsPage() {
                     <div className={styles.emptyState}>
                         <span className={styles.emptyIcon}>◎</span>
                         <h3>No affiliation records yet</h3>
+
                         <p>
                             Once your application is approved, your affiliation
                             will appear here.
@@ -678,12 +819,16 @@ export default function AffiliationsPage() {
                                 key={item.id}
                             >
                                 <div className={styles.recordIcon}>✦</div>
+
                                 <div className={styles.recordBody}>
                                     <div className={styles.recordTitle}>
                                         <h3>
                                             {item.affiliation_type_display ||
-                                                formatType(item.affiliation_type)}
+                                                formatType(
+                                                    item.affiliation_type
+                                                )}
                                         </h3>
+
                                         <span
                                             className={`${styles.status} ${
                                                 item.is_active
@@ -691,18 +836,33 @@ export default function AffiliationsPage() {
                                                     : styles.statusWithdrawn
                                             }`}
                                         >
-                                            {item.is_active ? "Active" : "Inactive"}
+                                            {item.is_active
+                                                ? "Active"
+                                                : "Inactive"}
                                         </span>
                                     </div>
-                                    <p>{item.campus_name || "Overall affiliation"}</p>
+
+                                    <p>
+                                        {item.campus_name ||
+                                            "Overall affiliation"}
+                                    </p>
+
                                     <div className={styles.recordMeta}>
-                                        <span>Started {formatDate(item.start_date)}</span>
+                                        <span>
+                                            Started {formatDate(item.start_date)}
+                                        </span>
+
                                         {item.end_date && (
-                                            <span>Ended {formatDate(item.end_date)}</span>
+                                            <span>
+                                                Ended {formatDate(item.end_date)}
+                                            </span>
                                         )}
                                     </div>
+
                                     {item.notes && (
-                                        <p className={styles.recordNote}>{item.notes}</p>
+                                        <p className={styles.recordNote}>
+                                            {item.notes}
+                                        </p>
                                     )}
                                 </div>
                             </article>
@@ -714,9 +874,16 @@ export default function AffiliationsPage() {
             <section className={styles.contentCard}>
                 <div className={styles.sectionHeading}>
                     <div>
-                        <span className={styles.eyebrow}>APPLICATION TRACKING</span>
+                        <span className={styles.eyebrow}>
+                            APPLICATION TRACKING
+                        </span>
+
                         <h2>My applications</h2>
-                        <p>Follow the progress and decisions on your applications.</p>
+
+                        <p>
+                            Follow the progress and decisions on your
+                            applications.
+                        </p>
                     </div>
                 </div>
 
@@ -724,7 +891,11 @@ export default function AffiliationsPage() {
                     <div className={styles.emptyState}>
                         <span className={styles.emptyIcon}>▤</span>
                         <h3>No applications found</h3>
-                        <p>Your submitted affiliation applications will appear here.</p>
+
+                        <p>
+                            Your submitted affiliation applications will
+                            appear here.
+                        </p>
                     </div>
                 ) : (
                     <div className={styles.applicationList}>
@@ -736,9 +907,14 @@ export default function AffiliationsPage() {
                                 <div className={styles.applicationTop}>
                                     <div>
                                         <h3>
-                                            {formatType(application.requested_affiliation)}
+                                            {formatType(
+                                                application.requested_affiliation
+                                            )}
                                         </h3>
-                                        <span className={styles.applicationDate}>
+
+                                        <span
+                                            className={styles.applicationDate}
+                                        >
                                             Applied{" "}
                                             {formatDate(
                                                 application.submitted_at ||
@@ -746,6 +922,7 @@ export default function AffiliationsPage() {
                                             )}
                                         </span>
                                     </div>
+
                                     <span
                                         className={`${styles.status} ${getStatusClass(
                                             application.status
@@ -761,39 +938,54 @@ export default function AffiliationsPage() {
                                         <span>
                                             Church campus:{" "}
                                             {application.church_campus_name ||
-                                                campusName(application.church_campus)}
+                                                campusName(
+                                                    application.church_campus
+                                                )}
                                         </span>
                                     )}
+
                                     {application.study_campus && (
                                         <span>
                                             Study campus:{" "}
                                             {application.study_campus_name ||
-                                                studyCampusName(application.study_campus)}
+                                                studyCampusName(
+                                                    application.study_campus
+                                                )}
                                         </span>
                                     )}
+
                                     {application.other_study_campus && (
                                         <span>
-                                            Institution: {application.other_study_campus}
+                                            Institution:{" "}
+                                            {application.other_study_campus}
                                         </span>
                                     )}
+
                                     {application.previous_campus && (
                                         <span>
                                             Former campus:{" "}
                                             {application.previous_campus_name ||
-                                                campusName(application.previous_campus)}
+                                                campusName(
+                                                    application.previous_campus
+                                                )}
                                         </span>
                                     )}
+
                                     {application.requested_year_group_name && (
                                         <span>
                                             Requested Year Group:{" "}
-                                            {application.requested_year_group_name}
+                                            {
+                                                application.requested_year_group_name
+                                            }
                                         </span>
                                     )}
                                 </div>
 
                                 {application.decision_note && (
                                     <div className={styles.decisionNote}>
-                                        <strong>Leadership decision note</strong>
+                                        <strong>
+                                            Leadership decision note
+                                        </strong>
                                         <p>{application.decision_note}</p>
                                     </div>
                                 )}

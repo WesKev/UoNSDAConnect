@@ -27,11 +27,24 @@ const navigation = [
     {
         section: "ADMINISTRATION",
         items: [
-            { label: "Leadership", href: "/dashboard/leadership", icon: "♙", requiresLeadershipAccess: true },
+            {
+                label: "Leadership",
+                href: "/dashboard/leadership",
+                icon: "♙",
+                requiresLeadershipAccess: true,
+            },
             { label: "Giving & Finance", href: "/dashboard/giving", icon: "₦" },
         ],
     },
 ];
+
+function isNavigationItemActive(pathname, href) {
+    if (href === "/dashboard") {
+        return pathname === href;
+    }
+
+    return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 function DashboardLayoutContent({ children }) {
     const router = useRouter();
@@ -115,19 +128,10 @@ function DashboardLayoutContent({ children }) {
     const user = account?.user;
     const profile = account?.profile;
     const affiliations = account?.affiliations || [];
-    const actualAccess = account?.access || {};
 
-    // Temporary frontend preview. Never enabled in production.
-    const isLeadershipPreview = process.env.NODE_ENV === "development";
-
-    const access = isLeadershipPreview
-        ? {
-            ...actualAccess,
-            can_view_leadership: true,
-            can_review_applications: true,
-            can_manage_leadership: true,
-        }
-        : actualAccess;
+    // Always use the permissions returned by the backend.
+    // No development-mode permission overrides.
+    const access = account?.access || {};
 
     const activeAffiliation = affiliations[0] || null;
 
@@ -140,13 +144,13 @@ function DashboardLayoutContent({ children }) {
         .split(" ")
         .filter(Boolean)
         .slice(0, 2)
-        .map((part) => part[0].toUpperCase())
+        .map(part => part[0].toUpperCase())
         .join("");
 
     const visibleNavigation = navigation
-        .map((group) => ({
+        .map(group => ({
             ...group,
-            items: group.items.filter((item) => {
+            items: group.items.filter(item => {
                 if (item.requiresLeadershipAccess) {
                     return access.can_view_leadership === true;
                 }
@@ -154,7 +158,7 @@ function DashboardLayoutContent({ children }) {
                 return true;
             }),
         }))
-        .filter((group) => group.items.length > 0);
+        .filter(group => group.items.length > 0);
 
     const contextValue = {
         account,
@@ -163,7 +167,6 @@ function DashboardLayoutContent({ children }) {
         affiliations,
         activeAffiliation,
         access,
-        isLeadershipPreview,
         leadershipAppointments: access.leadership_appointments || [],
         departmentAppointments: access.department_appointments || [],
         refreshAccount: loadAccount,
@@ -183,8 +186,14 @@ function DashboardLayoutContent({ children }) {
             <main className={styles.errorScreen}>
                 <div className={styles.errorCard}>
                     <h2>We could not load your account</h2>
-                    <p>{error || "Your account information is unavailable."}</p>
-                    <button onClick={loadAccount}>Try again</button>
+                    <p>
+                        {error || "Your account information is unavailable."}
+                    </p>
+
+                    <button onClick={loadAccount}>
+                        Try again
+                    </button>
+
                     <button
                         className={styles.secondaryButton}
                         onClick={() => router.replace("/login")}
@@ -214,6 +223,7 @@ function DashboardLayoutContent({ children }) {
                 >
                     <Link href="/dashboard" className={styles.brand}>
                         <span className={styles.brandMark}>9</span>
+
                         <span>
                             <strong>UoNSDA</strong>
                             <small>CONNECT</small>
@@ -223,13 +233,16 @@ function DashboardLayoutContent({ children }) {
                     <div className={styles.sidebarDivider} />
 
                     <div className={styles.navigation}>
-                        {visibleNavigation.map((group) => (
-                            <div className={styles.navGroup} key={group.section}>
+                        {visibleNavigation.map(group => (
+                            <div
+                                className={styles.navGroup}
+                                key={group.section}
+                            >
                                 <p className={styles.navHeading}>
                                     {group.section}
                                 </p>
 
-                                {group.items.map((item) => (
+                                {group.items.map(item => (
                                     <Link
                                         href={item.href}
                                         key={item.href}
@@ -237,7 +250,10 @@ function DashboardLayoutContent({ children }) {
                                         className={`${
                                             styles.navLink
                                         } ${
-                                            pathname === item.href
+                                            isNavigationItemActive(
+                                                pathname,
+                                                item.href
+                                            )
                                                 ? styles.activeLink
                                                 : ""
                                         }`}
@@ -245,6 +261,7 @@ function DashboardLayoutContent({ children }) {
                                         <span className={styles.navIcon}>
                                             {item.icon}
                                         </span>
+
                                         {item.label}
                                     </Link>
                                 ))}
@@ -255,7 +272,9 @@ function DashboardLayoutContent({ children }) {
                     <div className={styles.sidebarBottom}>
                         <div className={styles.sidebarMessage}>
                             <span>ONE COMMUNITY</span>
-                            <p>Connected in faith. United in purpose.</p>
+                            <p>
+                                Connected in faith. United in purpose.
+                            </p>
                         </div>
 
                         <button
@@ -282,10 +301,14 @@ function DashboardLayoutContent({ children }) {
                         <div className={styles.breadcrumb}>
                             <span>UoNSDA Connect</span>
                             <span>/</span>
+
                             <strong>
                                 {pathname === "/dashboard"
                                     ? "Dashboard"
-                                    : pathname.split("/").pop().replaceAll("-", " ")}
+                                    : pathname
+                                          .split("/")
+                                          .pop()
+                                          .replaceAll("-", " ")}
                             </strong>
                         </div>
 
@@ -316,8 +339,10 @@ function DashboardLayoutContent({ children }) {
 
                                 <div className={styles.topbarUserDetails}>
                                     <strong>{fullName}</strong>
+
                                     <small>
-                                        {activeAffiliation?.affiliation_type || "Member"}
+                                        {activeAffiliation?.affiliation_type ||
+                                            "Member"}
                                     </small>
                                 </div>
                             </div>
@@ -329,8 +354,13 @@ function DashboardLayoutContent({ children }) {
                     </main>
 
                     <footer className={styles.appFooter}>
-                        <span>© {new Date().getFullYear()} UoNSDA Connect</span>
-                        <span>Your Home far away from home.</span>
+                        <span>
+                            © {new Date().getFullYear()} UoNSDA Connect
+                        </span>
+
+                        <span>
+                            Your Home far away from home.
+                        </span>
                     </footer>
                 </div>
             </div>

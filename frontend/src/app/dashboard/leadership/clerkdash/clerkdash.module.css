@@ -1,0 +1,347 @@
+.page {
+    padding: 28px;
+    max-width: 1250px;
+    margin: 0 auto;
+    color: #173344;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 28px;
+}
+
+.breadcrumb {
+    color: #007681;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.breadcrumbDivider {
+    margin: 0 9px;
+    color: #9aabb3;
+}
+
+.breadcrumbCurrent {
+    color: #71838c;
+    font-size: 13px;
+}
+
+.eyebrow {
+    color: #007681;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    margin: 22px 0 8px;
+}
+
+.header h1 {
+    color: #003b5c;
+    font-size: clamp(27px, 4vw, 36px);
+    font-weight: 800;
+    margin: 0;
+}
+
+.subtitle {
+    color: #71838c;
+    margin: 10px 0 0;
+    max-width: 650px;
+    line-height: 1.6;
+}
+
+.roleBadge {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 15px;
+    border-radius: 30px;
+    background: #eaf5f5;
+    color: #007681;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    margin-top: 34px;
+}
+
+.roleDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #007681;
+}
+
+.scopeCard {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    background: #f1f7f9;
+    border: 1px solid #dcebef;
+    border-radius: 13px;
+    padding: 19px 21px;
+    margin-bottom: 23px;
+}
+
+.scopeIcon,
+.cardIcon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: #e0eeee;
+    color: #007681;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.scopeCard h2 {
+    color: #003b5c;
+    font-size: 15px;
+    margin: 0 0 5px;
+}
+
+.scopeCard p {
+    color: #687e88;
+    font-size: 13px;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.statsGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+    margin-bottom: 36px;
+}
+
+.statCard {
+    padding: 21px;
+    background: #fff;
+    border: 1px solid #e6edf0;
+    border-radius: 13px;
+    box-shadow: 0 3px 13px rgba(0, 59, 92, 0.035);
+}
+
+.statLabel,
+.statFoot {
+    display: block;
+    color: #71838c;
+    font-size: 12px;
+}
+
+.statCard strong {
+    display: block;
+    color: #003b5c;
+    font-size: 32px;
+    margin: 12px 0 7px;
+}
+
+.workspaceSection {
+    margin-top: 12px;
+}
+
+.sectionHeading {
+    margin-bottom: 17px;
+}
+
+.sectionHeading .eyebrow {
+    margin: 0 0 7px;
+}
+
+.sectionHeading h2 {
+    color: #003b5c;
+    font-size: 21px;
+    margin: 0;
+}
+
+.workspaceGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.workspaceCard {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 22px;
+    min-height: 175px;
+    border: 1px solid #e5ecef;
+    border-radius: 13px;
+    background: #fff;
+    color: inherit;
+    text-decoration: none;
+    transition:
+        border-color 0.2s,
+        transform 0.2s,
+        box-shadow 0.2s;
+}
+
+a.workspaceCard:hover {
+    border-color: #007681;
+    transform: translateY(-2px);
+    box-shadow: 0 7px 20px rgba(0, 59, 92, 0.07);
+}
+
+.auditCard {
+    border-color: #d9e7ed;
+    background: #fafdfe;
+}
+
+.auditCard .cardIcon {
+    background: #e5edf6;
+    color: #003b5c;
+}
+
+.cardContent {
+    min-width: 0;
+}
+
+.cardContent h3 {
+    color: #003b5c;
+    font-size: 16px;
+    font-weight: 750;
+    margin: 2px 0 8px;
+}
+
+.cardContent p {
+    color: #71838c;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 0 0 15px;
+}
+
+.cardAction {
+    color: #007681;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.cardCount {
+    position: absolute;
+    right: 18px;
+    top: 18px;
+    min-width: 29px;
+    height: 29px;
+    display: grid;
+    place-items: center;
+    border-radius: 20px;
+    background: #eaf5f5;
+    color: #007681;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.footerNote {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 27px;
+    color: #84939a;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.footerNote span {
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #edf3f5;
+    color: #007681;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.errorNotice {
+    padding: 13px 16px;
+    margin: 0 0 20px;
+    border-radius: 9px;
+    background: #fff0ee;
+    color: #a33b30;
+    font-size: 13px;
+}
+
+.restricted {
+    max-width: 520px;
+    margin: 90px auto;
+    text-align: center;
+    padding: 35px;
+    background: #fff;
+    border: 1px solid #e5ecef;
+    border-radius: 15px;
+}
+
+.restrictedIcon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    margin: 0 auto 17px;
+    border-radius: 50%;
+    background: #fff1e9;
+    color: #d86018;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.restricted h1 {
+    color: #003b5c;
+    font-size: 23px;
+}
+
+.restricted p {
+    color: #71838c;
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+.secondaryButton {
+    display: inline-block;
+    padding: 11px 17px;
+    margin-top: 12px;
+    border-radius: 8px;
+    background: #003b5c;
+    color: white;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+@media (max-width: 750px) {
+    .page {
+        padding: 20px 15px;
+    }
+
+    .header {
+        flex-direction: column;
+    }
+
+    .roleBadge {
+        margin-top: 0;
+    }
+
+    .statsGrid {
+        grid-template-columns: 1fr;
+        gap: 11px;
+    }
+
+    .statCard {
+        padding: 17px;
+    }
+
+    .statCard strong {
+        font-size: 27px;
+        margin: 7px 0 4px;
+    }
+
+    .workspaceGrid {
+        grid-template-columns: 1fr;
+    }
+}

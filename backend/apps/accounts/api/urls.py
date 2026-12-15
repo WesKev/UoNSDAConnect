@@ -1,4 +1,3 @@
-
 from django.urls import path
 
 from .leadership_views import (
@@ -24,6 +23,11 @@ from .views import (
     RegisterView,
     WithdrawApplicationView,
 )
+from .audit_views import (
+    AffiliationAuditHistoryView,
+    LeadershipAuditHistoryView,
+)
+from .member_directory_views import MemberDirectoryView
 
 
 urlpatterns = [
@@ -48,6 +52,13 @@ urlpatterns = [
         "auth/change-password/",
         ChangePasswordView.as_view(),
         name="change-password",
+    ),
+
+    # Member directory
+    path(
+        "members/directory/",
+        MemberDirectoryView.as_view(),
+        name="member-directory",
     ),
 
     # Member applications
@@ -89,7 +100,7 @@ urlpatterns = [
         name="mark-application-under-review",
     ),
 
-        # Leadership appointment management
+    # Leadership appointment management
     path(
         "leadership/appointments/",
         LeadershipAppointmentListCreateView.as_view(),
@@ -104,5 +115,17 @@ urlpatterns = [
         "leadership/appointments/<int:appointment_id>/end/",
         EndLeadershipAppointmentView.as_view(),
         name="end-leadership-appointment",
+    ),
+
+    # Immutable audit history
+    path(
+        "leadership/review/history/",
+        AffiliationAuditHistoryView.as_view(),
+        name="affiliation-audit-history",
+    ),
+    path(
+        "leadership/appointments/history/",
+        LeadershipAuditHistoryView.as_view(),
+        name="leadership-appointment-audit-history",
     ),
 ]

@@ -1,4 +1,3 @@
-
 from django.apps import AppConfig
 
 
@@ -10,3 +9,4 @@ class AccountsConfig(AppConfig):
 
     def ready(self):
         from . import leadership_models  # noqa: F401
+        from . import audit_models  # noqa: F401

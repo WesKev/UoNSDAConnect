@@ -1,22 +1,35 @@
+from django.db import transaction
 
-from django.utils import timezone
 from rest_framework import serializers
 
 from apps.accounts.leadership_models import LeadershipAppointment
-from apps.accounts.models import User
+from apps.accounts.audit_models import LeadershipAppointmentAuditEvent
 
 
 class LeadershipAppointmentSerializer(serializers.ModelSerializer):
-    user_email = serializers.EmailField(source="user.email", read_only=True)
+    user_email = serializers.EmailField(
+        source="user.email",
+        read_only=True,
+    )
+
     user_full_name = serializers.SerializerMethodField()
+
     appointed_by_email = serializers.EmailField(
         source="appointed_by.email",
         read_only=True,
     )
+
     is_current = serializers.BooleanField(read_only=True)
+
+    reason = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=False,
+    )
 
     class Meta:
         model = LeadershipAppointment
+
         fields = [
             "id",
             "user",
@@ -32,9 +45,11 @@ class LeadershipAppointmentSerializer(serializers.ModelSerializer):
             "is_active",
             "is_current",
             "notes",
+            "reason",
             "created_at",
             "updated_at",
         ]
+
         read_only_fields = [
             "id",
             "appointed_by",
@@ -51,7 +66,33 @@ class LeadershipAppointmentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 "You cannot appoint an inactive user."
             )
+
         return user
+
+    def _snapshot(self, appointment):
+        return {
+            "user_id": appointment.user_id,
+            "user_name": appointment.user.get_full_name(),
+            "role": appointment.role,
+            "role_display": appointment.get_role_display(),
+            "scope": appointment.scope,
+            "campus_id": appointment.campus_id,
+            "campus_name": (
+                appointment.campus.name
+                if appointment.campus_id
+                else None
+            ),
+            "starts_on": (
+                appointment.starts_on.isoformat()
+                if appointment.starts_on else None
+            ),
+            "ends_on": (
+                appointment.ends_on.isoformat()
+                if appointment.ends_on else None
+            ),
+            "is_active": appointment.is_active,
+            "notes": appointment.notes,
+        }
 
     def validate(self, attrs):
         instance = self.instance
@@ -86,23 +127,67 @@ class LeadershipAppointmentSerializer(serializers.ModelSerializer):
         except Exception as exc:
             if hasattr(exc, "message_dict"):
                 raise serializers.ValidationError(exc.message_dict)
+
             raise serializers.ValidationError(str(exc))
+
+        if instance and not attrs.get("reason", "").strip():
+            raise serializers.ValidationError({
+                "reason": (
+                    "A reason is required when modifying an appointment."
+                )
+            })
 
         return attrs
 
+    @transaction.atomic
     def create(self, validated_data):
+        validated_data.pop("reason", None)
+
+        actor = self.context["request"].user
+
         appointment = LeadershipAppointment(
             **validated_data,
-            appointed_by=self.context["request"].user,
+            appointed_by=actor,
         )
+
         appointment.full_clean()
         appointment.save()
+
+        snapshot = self._snapshot(appointment)
+
+        LeadershipAppointmentAuditEvent.objects.create(
+            appointment=appointment,
+            actor=actor,
+            action=LeadershipAppointmentAuditEvent.Action.APPOINTED,
+            reason=appointment.notes,
+            before_state={},
+            after_state=snapshot,
+        )
+
         return appointment
 
+    @transaction.atomic
     def update(self, instance, validated_data):
+        actor = self.context["request"].user
+        reason = validated_data.pop("reason", "").strip()
+
+        before_state = self._snapshot(instance)
+
         for field, value in validated_data.items():
             setattr(instance, field, value)
 
         instance.full_clean()
         instance.save()
+
+        after_state = self._snapshot(instance)
+
+        LeadershipAppointmentAuditEvent.objects.create(
+            appointment=instance,
+            actor=actor,
+            action=LeadershipAppointmentAuditEvent.Action.MODIFIED,
+            reason=reason,
+            before_state=before_state,
+            after_state=after_state,
+        )
+
         return instance

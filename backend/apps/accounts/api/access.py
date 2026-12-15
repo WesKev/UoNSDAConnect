@@ -14,10 +14,7 @@ def build_account_access(user):
 
     is_admin = user.is_staff or user.is_superuser
 
-    # ---------------------------------------------------------
     # Current overall and campus leadership appointments
-    # ---------------------------------------------------------
-
     leadership_appointments = list(
         LeadershipAppointment.objects.filter(
             user=user,
@@ -31,10 +28,7 @@ def build_account_access(user):
         .order_by("scope", "role")
     )
 
-    # ---------------------------------------------------------
     # Current department leadership appointments
-    # ---------------------------------------------------------
-
     department_appointments = list(
         DepartmentLeadershipAppointment.objects.filter(
             user=user,
@@ -57,10 +51,6 @@ def build_account_access(user):
         )
     )
 
-    # ---------------------------------------------------------
-    # Leadership administration
-    # ---------------------------------------------------------
-
     can_manage_leadership = is_admin or any(
         appointment.role == LeadershipAppointment.Role.OVERALL_HEAD_ELDER
         and appointment.scope == LeadershipAppointment.Scope.OVERALL
@@ -70,10 +60,7 @@ def build_account_access(user):
 
     can_manage_departments = can_manage_leadership
 
-    # ---------------------------------------------------------
     # Year Group management delegation
-    # ---------------------------------------------------------
-
     active_year_group_grant = (
         YearGroupManagementGrant.objects.filter(
             user=user,
@@ -91,14 +78,9 @@ def build_account_access(user):
         or active_year_group_grant is not None
     )
 
-    # Only administrators and the Overall Head Elder can
-    # grant or revoke Year Group management authority.
     can_manage_year_group_grants = can_manage_leadership
 
-    # ---------------------------------------------------------
     # Current Year Group leadership appointments
-    # ---------------------------------------------------------
-
     year_group_appointments = list(
         YearGroupLeadershipAppointment.objects.filter(
             user=user,
@@ -121,12 +103,19 @@ def build_account_access(user):
         )
     )
 
-    # ---------------------------------------------------------
     # Application review responsibilities
-    # ---------------------------------------------------------
+    overall_review_roles = {
+        LeadershipAppointment.Role.OVERALL_HEAD_ELDER,
+        LeadershipAppointment.Role.OVERALL_CHURCH_CLERK,
+    }
 
-    can_review_applications = any(
+    can_review_applications = is_admin or any(
         (
+            appointment.role in overall_review_roles
+            and appointment.scope == LeadershipAppointment.Scope.OVERALL
+            and appointment.campus_id is None
+        )
+        or (
             appointment.role == LeadershipAppointment.Role.CAMPUS_CLERK
             and appointment.scope == LeadershipAppointment.Scope.CAMPUS
             and appointment.campus_id is not None
@@ -136,21 +125,10 @@ def build_account_access(user):
             and appointment.scope == LeadershipAppointment.Scope.CAMPUS
             and appointment.campus_id is not None
         )
-        or (
-            appointment.role in {
-                LeadershipAppointment.Role.OVERALL_HEAD_ELDER,
-                LeadershipAppointment.Role.OVERALL_CHURCH_CLERK,
-            }
-            and appointment.scope == LeadershipAppointment.Scope.OVERALL
-            and appointment.campus_id is None
-        )
         for appointment in leadership_appointments
     )
 
-    # ---------------------------------------------------------
     # Finance access
-    # ---------------------------------------------------------
-
     overall_finance_roles = {
         LeadershipAppointment.Role.OVERALL_TREASURER,
         LeadershipAppointment.Role.OVERALL_ASSISTANT_TREASURER,
@@ -187,7 +165,6 @@ def build_account_access(user):
         is_admin
         or has_overall_finance_access
         or has_campus_finance_access
-        or bool(department_appointments)
     )
 
     can_view_overall_contributions = (
@@ -201,11 +178,10 @@ def build_account_access(user):
         for appointment in leadership_appointments
     )
 
-    # ---------------------------------------------------------
-    # Return the account's access information
-    # ---------------------------------------------------------
-
     return {
+        # Technical administration
+        "is_technical_admin": is_admin,
+
         # Departments
         "can_view_departments": True,
         "can_manage_departments": can_manage_departments,
@@ -228,9 +204,11 @@ def build_account_access(user):
         # Leadership
         "can_view_leadership": (
             bool(leadership_appointments)
+            or bool(department_appointments)
             or can_review_applications
             or can_manage_leadership
         ),
+
         "can_manage_leadership": can_manage_leadership,
         "can_review_applications": can_review_applications,
 
@@ -239,7 +217,7 @@ def build_account_access(user):
         "can_view_overall_contributions": can_view_overall_contributions,
         "can_manage_finance": can_manage_finance,
 
-        # Overall and campus leadership appointments
+        # Leadership appointments
         "leadership_appointments": [
             {
                 "id": appointment.id,

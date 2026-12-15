@@ -8,6 +8,10 @@ from apps.accounts.models import (
     YearGroupAssignment,
 )
 
+from apps.accounts.audit_models import (
+    AffiliationApplicationAuditEvent,
+)
+
 
 def _get_affiliation_campus(application):
     if application.requested_affiliation == Affiliation.Type.PASTOR:
@@ -34,17 +38,36 @@ def _lock_application(application):
     )
 
 
+def _record_application_event(
+    application,
+    actor,
+    action,
+    previous_status,
+    new_status,
+    reason="",
+    details=None,
+):
+    return AffiliationApplicationAuditEvent.objects.create(
+        application=application,
+        actor=actor,
+        action=action,
+        previous_status=previous_status,
+        new_status=new_status,
+        reason=reason or "",
+        details=details or {},
+    )
+
+
 @transaction.atomic
 def mark_affiliation_application_under_review(application, reviewer):
-    """
-    Move a submitted application into the review stage.
-    """
     application = _lock_application(application)
 
     if application.status != AffiliationApplication.Status.SUBMITTED:
         raise ValidationError(
             "Only submitted applications can be moved under review."
         )
+
+    previous_status = application.status
 
     application.status = AffiliationApplication.Status.UNDER_REVIEW
     application.reviewed_by = reviewer
@@ -58,6 +81,14 @@ def mark_affiliation_application_under_review(application, reviewer):
         ]
     )
 
+    _record_application_event(
+        application=application,
+        actor=reviewer,
+        action=AffiliationApplicationAuditEvent.Action.UNDER_REVIEW,
+        previous_status=previous_status,
+        new_status=application.status,
+    )
+
     return application
 
 
@@ -68,9 +99,6 @@ def approve_affiliation_application(
     year_group=None,
     decision_note="",
 ):
-    """
-    Approve an application and create its membership records.
-    """
     application = _lock_application(application)
 
     if application.status not in {
@@ -81,6 +109,7 @@ def approve_affiliation_application(
             "This application is no longer awaiting a decision."
         )
 
+    previous_status = application.status
     affiliation_type = application.requested_affiliation
 
     if affiliation_type == Affiliation.Type.STUDENT:
@@ -170,6 +199,22 @@ def approve_affiliation_application(
         ]
     )
 
+    _record_application_event(
+        application=application,
+        actor=reviewer,
+        action=AffiliationApplicationAuditEvent.Action.APPROVED,
+        previous_status=previous_status,
+        new_status=application.status,
+        reason=decision_note,
+        details={
+            "affiliation_id": affiliation.pk,
+            "affiliation_type": affiliation_type,
+            "year_group": (
+                year_group.name if year_group else None
+            ),
+        },
+    )
+
     return application, affiliation, year_group
 
 
@@ -179,9 +224,6 @@ def decline_affiliation_application(
     reviewer,
     decision_note,
 ):
-    """
-    Decline an application awaiting review.
-    """
     application = _lock_application(application)
 
     if application.status not in {
@@ -196,6 +238,8 @@ def decline_affiliation_application(
         raise ValidationError(
             "A decision note is required when declining an application."
         )
+
+    previous_status = application.status
 
     application.status = AffiliationApplication.Status.DECLINED
     application.reviewed_by = reviewer
@@ -213,14 +257,20 @@ def decline_affiliation_application(
         ]
     )
 
+    _record_application_event(
+        application=application,
+        actor=reviewer,
+        action=AffiliationApplicationAuditEvent.Action.DECLINED,
+        previous_status=previous_status,
+        new_status=application.status,
+        reason=decision_note.strip(),
+    )
+
     return application
 
 
 @transaction.atomic
 def withdraw_affiliation_application(application):
-    """
-    Withdraw an application on behalf of its applicant.
-    """
     application = _lock_application(application)
 
     if application.status not in {
@@ -230,6 +280,8 @@ def withdraw_affiliation_application(application):
         raise ValidationError(
             "Only draft or submitted applications can be withdrawn."
         )
+
+    previous_status = application.status
 
     application.status = AffiliationApplication.Status.WITHDRAWN
 
@@ -241,17 +293,19 @@ def withdraw_affiliation_application(application):
         ]
     )
 
+    _record_application_event(
+        application=application,
+        actor=application.profile.user,
+        action=AffiliationApplicationAuditEvent.Action.WITHDRAWN,
+        previous_status=previous_status,
+        new_status=application.status,
+    )
+
     return application
 
 
 @transaction.atomic
 def repair_approved_affiliation_application(application, reviewer):
-    """
-    Restore missing membership records for an approved application.
-
-    Existing active affiliations and current Year Group assignments
-    are preserved.
-    """
     application = _lock_application(application)
 
     if application.status != AffiliationApplication.Status.APPROVED:
@@ -327,5 +381,19 @@ def repair_approved_affiliation_application(application, reviewer):
             assignment.save()
 
             assignment_created = True
+
+    if affiliation_created or assignment_created:
+        _record_application_event(
+            application=application,
+            actor=reviewer,
+            action=AffiliationApplicationAuditEvent.Action.REPAIRED,
+            previous_status=application.status,
+            new_status=application.status,
+            details={
+                "affiliation_created": affiliation_created,
+                "year_group_assignment_created": assignment_created,
+                "affiliation_id": affiliation.pk,
+            },
+        )
 
     return affiliation_created, assignment_created

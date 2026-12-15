@@ -1,5 +1,6 @@
-
+from django.db.models import Q
 from django.utils import timezone
+
 from rest_framework.permissions import BasePermission
 
 from apps.accounts.leadership_models import LeadershipAppointment
@@ -30,11 +31,5 @@ class CanManageLeadership(BasePermission):
             is_active=True,
             starts_on__lte=today,
         ).filter(
-            models_end_date_filter(today)
+            Q(ends_on__isnull=True) | Q(ends_on__gte=today)
         ).exists()
-
-
-def models_end_date_filter(today):
-    from django.db.models import Q
-
-    return Q(ends_on__isnull=True) | Q(ends_on__gte=today)

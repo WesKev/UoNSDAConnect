@@ -1,4 +1,3 @@
-
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
@@ -82,6 +81,10 @@ class ApplicationReadSerializer(serializers.ModelSerializer):
         default=None,
     )
 
+    other_study_campus = serializers.CharField(
+        read_only=True,
+    )
+
     previous_campus_name = serializers.CharField(
         source="previous_campus.name",
         read_only=True,
@@ -110,6 +113,7 @@ class ApplicationReadSerializer(serializers.ModelSerializer):
             "church_campus_name",
             "study_campus",
             "study_campus_name",
+            "other_study_campus",
             "requested_year_group",
             "requested_year_group_name",
             "previous_campus",
@@ -206,6 +210,9 @@ class RegistrationSerializer(serializers.Serializer):
         affiliation = attrs["requested_affiliation"]
         church = attrs.get("church_campus")
         study = attrs.get("study_campus")
+        other_study = (
+            attrs.get("other_study_campus") or ""
+        ).strip()
         year_group = attrs.get("requested_year_group")
         previous = attrs.get("previous_campus")
 
@@ -217,9 +224,15 @@ class RegistrationSerializer(serializers.Serializer):
                     "Select your UoNSDA church campus."
                 )
 
-            if not study:
+            if study and other_study:
+                errors["other_study_campus"] = (
+                    "Select either a listed study campus or enter "
+                    "another institution, not both."
+                )
+            elif not study and not other_study:
                 errors["study_campus"] = (
-                    "Select your study campus."
+                    "Select your study campus or enter the name "
+                    "of your institution."
                 )
 
             if previous:
@@ -233,9 +246,10 @@ class RegistrationSerializer(serializers.Serializer):
                     "Select your former UoNSDA campus."
                 )
 
-            if church or study or year_group:
+            if church or study or year_group or other_study:
                 errors["previous_campus"] = (
-                    "Associate applications use the former campus field only."
+                    "Associate applications use the former campus "
+                    "field only."
                 )
 
         elif affiliation in [
@@ -247,20 +261,29 @@ class RegistrationSerializer(serializers.Serializer):
                     "Select the church campus you are linked to."
                 )
 
-            if study or year_group or previous:
+            if study or other_study or year_group or previous:
                 errors["church_campus"] = (
                     "Patrons and Matrons do not have study campus, "
                     "Year Group or previous campus selections."
                 )
 
         elif affiliation == Affiliation.Type.PASTOR:
-            if any([church, study, year_group, previous]):
+            if any([
+                church,
+                study,
+                other_study,
+                year_group,
+                previous,
+            ]):
                 errors["requested_affiliation"] = (
                     "Pastor applications are Overall-only. "
                     "Do not select a campus or Year Group."
                 )
 
-        if affiliation != Affiliation.Type.STUDENT and year_group:
+        if (
+            affiliation != Affiliation.Type.STUDENT
+            and year_group
+        ):
             errors["requested_year_group"] = (
                 "Only Student applicants may request a Year Group."
             )
@@ -307,6 +330,13 @@ class AdditionalApplicationSerializer(serializers.Serializer):
         queryset=Campus.objects.filter(is_active=True),
         required=False,
         allow_null=True,
+    )
+
+    other_study_campus = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=150,
+        trim_whitespace=True,
     )
 
     requested_year_group = serializers.PrimaryKeyRelatedField(

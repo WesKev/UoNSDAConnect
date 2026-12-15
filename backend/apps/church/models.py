@@ -286,6 +286,7 @@ class DepartmentLeadershipAppointment(models.Model):
         null=True,
         blank=True,
     )
+    spiritual_year = models.PositiveSmallIntegerField(help_text="The Spiritual Year for which this appointment was made.")
     starts_on = models.DateField()
     ends_on = models.DateField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
@@ -351,3 +352,6 @@ from .department_content_models import (
     DepartmentSuggestion,
     DepartmentChatMessage,
 )
+
+from .department_audit_models import DepartmentLeadershipAuditEvent
+
